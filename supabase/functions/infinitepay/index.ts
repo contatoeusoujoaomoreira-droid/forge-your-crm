@@ -4,9 +4,10 @@ import { z } from 'npm:zod@3';
 import { createInfinitePayLink, checkInfinitePayPayment, cleanHandle } from '../_shared/infinitepay.ts';
 import { grantMemberAccess } from '../_shared/members.ts';
 import { notifyOrder } from '../_shared/orderNotify.ts';
+import { quote } from '../_shared/storePricing.ts';
 import { isPaid, publicOrder, validatedOrderLines } from '../_shared/storeCommerce.ts';
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-const OrderInput = z.object({ store_slug:z.string().min(1).max(80), items:z.array(z.object({id:z.string().uuid(),qty:z.number().int().positive().max(10000)})).min(1).max(100), customer_name:z.string().trim().min(1).max(100), customer_phone:z.string().max(30).optional(), customer_email:z.string().trim().email().max(200).optional(), address:z.string().max(300).optional(), notes:z.string().max(500).optional() });
+const OrderInput = z.object({ store_slug:z.string().min(1).max(80), items:z.array(z.object({id:z.string().uuid(),qty:z.number().int().positive().max(10000)})).min(1).max(100), customer_name:z.string().trim().min(1).max(100), customer_phone:z.string().max(30).optional(), customer_email:z.string().trim().email().max(200).optional(), address:z.string().max(300).optional(), notes:z.string().max(500).optional(), coupon:z.string().trim().max(40).optional(), shipping:z.string().max(20).optional() });
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers:corsHeaders });
   if (req.method !== 'POST') return json({error:'Método não permitido'},405);
@@ -31,6 +32,20 @@ Deno.serve(async (req) => {
       const txt=await r.text();
       return json({ok:r.ok,message:r.ok?'Conexão ativa! Sua loja está pronta para receber pagamentos.':/not enabled/i.test(txt)?'Ative o Checkout externo na InfinitePay e confira a InfiniteTag.':'InfiniteTag não encontrada. Confira o nome no seu perfil InfinitePay.'});
     }
+    const findCoupon = async (userId: string, code?: string) => {
+      if (!code) return null;
+      const {data}=await admin.from('store_coupons').select('*').eq('user_id',userId).ilike('code',code.replace(/[%_\\]/g,'')).eq('is_active',true).maybeSingle();
+      if (!data || (data.expires_at && new Date(data.expires_at)<new Date()) || (data.max_uses!=null && data.used_count>=data.max_uses)) return null;
+      return data;
+    };
+    if (action === 'coupon') {
+      const b=z.object({store_slug:z.string().min(1).max(80),code:z.string().trim().min(1).max(40)}).safeParse(raw);
+      if (!b.success) return json({error:'Digite o cupom.'},400);
+      const {data:store}=await admin.from('store_settings').select('user_id').eq('slug',b.data.store_slug).eq('is_published',true).maybeSingle();
+      const c=store && await findCoupon(store.user_id,b.data.code);
+      if (!c) return json({error:'Cupom inválido ou expirado.'},404);
+      return json({coupon:{code:c.code,discount_type:c.discount_type,discount_value:Number(c.discount_value),min_order:Number(c.min_order)}});
+    }
     if (action === 'create_order') {
       const parsed=OrderInput.safeParse(raw);
       if (!parsed.success) return json({error:'Confira os itens e os dados do pedido.'},400);
@@ -43,8 +58,14 @@ Deno.serve(async (req) => {
       const subtotal=Math.round(items.reduce((s,i)=>s+i.qty*i.unit_price,0)*100)/100;
       const physical=items.filter(i=>(products||[]).find((p:any)=>p.id===i.id)?.item_type!=='service').reduce((s,i)=>s+i.qty*i.unit_price,0);
       if (physical>0 && physical<Number(store.min_order || 0)) return json({error:'Pedido abaixo do valor mínimo da loja.'},400);
-      const fee=input.address?.trim()?Number(store.delivery_fee || 0):0;
-      const {data:order,error}=await admin.from('store_orders').insert({user_id:store.user_id,order_no:String(Date.now()).slice(-8),customer_name:input.customer_name,customer_phone:input.customer_phone?.replace(/\D/g,'') || null,customer_email:input.customer_email?.toLowerCase() || null,address:input.address?.trim() || null,notes:input.notes || null,items,subtotal,delivery_fee:fee,total:Math.round((subtotal+fee)*100)/100}).select('*').single();
+      const physicalQty=items.filter(i=>(products||[]).find((p:any)=>p.id===i.id)?.item_type!=='service').reduce((s,i)=>s+i.qty,0);
+      const coupon=await findCoupon(store.user_id,input.coupon);
+      if (input.coupon && !coupon) return json({error:'Cupom inválido ou expirado.'},400);
+      const q=quote({subtotal,physicalSubtotal:physical,physicalQty,config:store.storefront_config,deliveryFee:Number(store.delivery_fee||0),method:input.shipping,hasAddress:!!input.address?.trim(),coupon});
+      if (q.couponError) return json({error:q.couponError},400);
+      if (coupon && !(await admin.rpc('redeem_store_coupon',{_user:store.user_id,_code:coupon.code})).data) return json({error:'Cupom esgotado.'},400);
+      const fee=q.fee;
+      const {data:order,error}=await admin.from('store_orders').insert({discount:q.discount,coupon_code:coupon?.code || null,shipping_method:input.shipping || null,user_id:store.user_id,order_no:String(Date.now()).slice(-8),customer_name:input.customer_name,customer_phone:input.customer_phone?.replace(/\D/g,'') || null,customer_email:input.customer_email?.toLowerCase() || null,address:input.address?.trim() || null,notes:input.notes || null,items,subtotal,delivery_fee:fee,total:q.total}).select('*').single();
       if (error) throw error;
       return json({order});
     }
@@ -92,6 +113,7 @@ Deno.serve(async (req) => {
       if (p.price==null || price<=0 || Number(item.unit_price)!==price) return json({error:'Preço atualizado. Monte um novo pedido.'},400);
       expected+=price*item.qty;
     }
+    expected-=Number(order.discount || 0);
     if (Math.round(expected*100)!==Math.round(Number(order.total)*100)) return json({error:'Total do pedido inválido'},400);
     let redirect: string | undefined;
     if (b.redirect_url) {

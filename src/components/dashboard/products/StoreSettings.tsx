@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { ShoppingCart, ExternalLink, Copy, Globe, Upload, ImageIcon } from "lucide-react";
 import OrdersCenter from "../operations/OrdersCenter";
+import StorePromotions from "./StorePromotions";
 import { STORE_IMAGE_ACCEPT, STORE_IMAGE_SPECS, validateStoreImage } from "@/lib/storeAppearance";
 import { validTrackingConfig } from "@/lib/storeTracking";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -115,6 +116,7 @@ export default function StoreSettings() {
           <TabsTrigger value="visual">Aparência</TabsTrigger>
           <TabsTrigger value="conteudo">Conteúdo da loja</TabsTrigger>
           <TabsTrigger value="pagamento">Pagamento e entrega</TabsTrigger>
+          <TabsTrigger value="promocoes">Cupons, promoções e frete</TabsTrigger>
           <TabsTrigger value="anuncios">Anúncios e Feed</TabsTrigger>
           <TabsTrigger value="mensagens">Mensagens WhatsApp</TabsTrigger>
           <TabsTrigger value="dominio"><Globe className="h-4 w-4 mr-1" />Domínio</TabsTrigger>
@@ -201,6 +203,7 @@ export default function StoreSettings() {
           <p className="text-xs text-muted-foreground">No provedor do domínio (Registro.br, GoDaddy...), crie um registro <b>A</b> para <b>@</b> e <b>www</b> apontando para <b>185.158.133.1</b>. Depois cadastre o mesmo domínio em Configurações → Domínios próprios e clique em Verificar. Subdomínio (ex: loja.minhaloja.com.br): registro A com nome "loja". Quando ativo, ao abrir o domínio a sua loja aparece direto.</p>
         </div></Card></TabsContent>
         {s.id && <TabsContent value="pedidos"><OrdersCenter /></TabsContent>}
+        <TabsContent value="promocoes"><StorePromotions config={s.storefront_config} setConfig={config} /></TabsContent>
       </Tabs>
     </div>
   );

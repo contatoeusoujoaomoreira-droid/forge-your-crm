@@ -11,3 +11,5 @@
 - Storefront appearance values are scoped CSS tokens, and store uploads share raster validation and recommended image dimensions.
 - Legacy public checkout inserts validate published catalog prices, totals and pending status; storefront inserts use server validation and atomic stock reservation to prevent forged orders and overselling.
 - Member-area access is granted server-side only after confirmed payment (shared members helper) and read through the token-checked members function, so lessons never leak to unpaid visitors.
+
+- Store coupons live in private store_coupons (redeemed atomically server-side); promo and shipping rules live in storefront_config and share supabase/functions/_shared/storePricing.ts between cart and server, so displayed and charged totals match.

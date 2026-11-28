@@ -4018,10 +4018,53 @@ export type Database = {
           },
         ]
       }
+      store_coupons: {
+        Row: {
+          code: string
+          created_at: string
+          discount_type: string
+          discount_value: number
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          max_uses: number | null
+          min_order: number
+          used_count: number
+          user_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          min_order?: number
+          used_count?: number
+          user_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          discount_type?: string
+          discount_value?: number
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          max_uses?: number | null
+          min_order?: number
+          used_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       store_orders: {
         Row: {
           address: string | null
           channel: string
+          coupon_code: string | null
           created_at: string
           customer_email: string | null
           customer_name: string
@@ -4039,6 +4082,7 @@ export type Database = {
           payment_receipt_url: string | null
           payment_status: string
           payment_transaction_nsu: string | null
+          shipping_method: string | null
           status: string
           status_history: Json
           subtotal: number
@@ -4050,6 +4094,7 @@ export type Database = {
         Insert: {
           address?: string | null
           channel?: string
+          coupon_code?: string | null
           created_at?: string
           customer_email?: string | null
           customer_name: string
@@ -4067,6 +4112,7 @@ export type Database = {
           payment_receipt_url?: string | null
           payment_status?: string
           payment_transaction_nsu?: string | null
+          shipping_method?: string | null
           status?: string
           status_history?: Json
           subtotal?: number
@@ -4078,6 +4124,7 @@ export type Database = {
         Update: {
           address?: string | null
           channel?: string
+          coupon_code?: string | null
           created_at?: string
           customer_email?: string | null
           customer_name?: string
@@ -4095,6 +4142,7 @@ export type Database = {
           payment_receipt_url?: string | null
           payment_status?: string
           payment_transaction_nsu?: string | null
+          shipping_method?: string | null
           status?: string
           status_history?: Json
           subtotal?: number
@@ -4683,6 +4731,10 @@ export type Database = {
           _tenant: string
         }
         Returns: string
+      }
+      redeem_store_coupon: {
+        Args: { _code: string; _user: string }
+        Returns: boolean
       }
       release_conversation_lock: {
         Args: { _conv: string; _worker: string }

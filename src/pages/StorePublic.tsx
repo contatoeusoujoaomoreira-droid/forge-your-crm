@@ -1,3 +1,4 @@
+import { quote, shippingOptions } from "../../supabase/functions/_shared/storePricing";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -70,12 +71,25 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   const count = lines.reduce((a, l) => a + l.qty, 0);
   const setQty = (id: string, qty: number) => setCart((c) => { const n = { ...c }; const product=products.find(p=>p.id===id); const safeQty=Math.max(0,Math.min(Math.floor(qty),Number(product?.stock_qty || 0))); if (safeQty <= 0) delete n[id]; else { if (safeQty > (c[id] || 0)) void storeEvent("add_to_cart", { value: Number(product?.price || 0), items: [{ id, price: product?.price }] }); n[id] = safeQty; } return n; });
 
-  const fee = address.trim() ? Number(store?.delivery_fee || 0) : 0;
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<any>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const shipOpts = shippingOptions(store?.storefront_config, Number(store?.delivery_fee || 0));
+  const [shipMethod, setShipMethod] = useState("");
+  const method = shipOpts.some(o=>o.id===shipMethod) ? shipMethod : shipOpts[0]?.id;
+  const needsAddress = shipOpts.find(o=>o.id===method)?.needsAddress ?? true;
+  const priced = quote({ subtotal: total, physicalSubtotal: total, physicalQty: count, config: store?.storefront_config, deliveryFee: Number(store?.delivery_fee || 0), method, hasAddress: !!address.trim(), coupon });
+  const fee = priced.fee;
+  const applyCoupon = async () => {
+    setCouponMsg("");
+    const { data } = await supabase.functions.invoke("infinitepay", { body: { action: "coupon", store_slug: store.slug, code: couponCode.trim() } });
+    if (data?.coupon) { setCoupon(data.coupon); setCouponMsg(`Cupom ${data.coupon.code} aplicado!`); } else { setCoupon(null); setCouponMsg("Cupom inválido ou expirado."); }
+  };
   const minOrder = Number(store?.min_order || 0);
   const belowMin = minOrder > 0 && total < minOrder;
   const [payError, setPayError] = useState("");
   const createOrder = async (selected: CartLine[], customerName: string, delivery = "", comment = "") => {
-    const { data, error } = await supabase.functions.invoke("infinitepay", { body: { action:"create_order", store_slug:store.slug, customer_name:customerName, customer_phone:phone.replace(/\D/g,"") || undefined, customer_email:/^\S+@\S+\.\S+$/.test(email.trim())?email.trim():undefined, address:delivery, notes:comment, items:selected.map(l=>({id:l.product.id,qty:l.qty})) } });
+    const { data, error } = await supabase.functions.invoke("infinitepay", { body: { action:"create_order", store_slug:store.slug, customer_name:customerName, customer_phone:phone.replace(/\D/g,"") || undefined, customer_email:/^\S+@\S+\.\S+$/.test(email.trim())?email.trim():undefined, address:delivery, notes:comment, coupon: selected===lines ? coupon?.code : undefined, shipping: selected===lines ? method : undefined, items:selected.map(l=>({id:l.product.id,qty:l.qty})) } });
     if (error || !data?.order) { let msg=data?.error; try { msg = msg || (await (error as any)?.context?.json())?.error; } catch {} throw new Error(msg || "Não foi possível criar o pedido. Tente novamente."); }
     const order=data.order;
     localStorage.setItem(`last_order_${store.slug}`,order.tracking_token);
@@ -92,7 +106,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
     if (belowMin || sending) return;
     setSending(true); setPayError("");
     try {
-      const order=await createOrder(lines,name.trim(),address.trim(),notes.trim());
+      const order=await createOrder(lines,name.trim(),needsAddress?address.trim():"Retirada na loja",notes.trim());
       const trackingUrl=`${window.location.origin}${window.location.pathname}?pedido=${order.tracking_token}`;
       const msg=buildOrderMessage(lines,{name,address,notes,orderNo:order.order_no,storeName:store.store_name,fee})+`\nAcompanhe seu pedido: ${trackingUrl}`;
       const waUrl=`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(msg)}`;
@@ -186,13 +200,20 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
                 <span className="font-medium">{brl(unitPrice(l.product, l.qty) * l.qty)}</span>
               </div>
             ))}
-            {fee > 0 && <div className="flex justify-between text-sm border-t border-border pt-2"><span>Taxa de entrega</span><span>{brl(fee)}</span></div>}
-            <div className="flex justify-between font-bold border-t border-border pt-2"><span>Total</span><span>{brl(total + fee)}</span></div>
+            {priced.promo > 0 && <div className="flex justify-between text-sm border-t border-border pt-2"><span>Promoção por quantidade</span><span>-{brl(priced.promo)}</span></div>}
+            {priced.couponDiscount > 0 && <div className="flex justify-between text-sm"><span>Cupom {coupon?.code}</span><span>-{brl(priced.couponDiscount)}</span></div>}
+            {priced.couponError && <p className="text-xs text-destructive">{priced.couponError}</p>}
+            <div className="flex justify-between text-sm border-t border-border pt-2"><span>Entrega</span><span>{fee > 0 ? brl(fee) : "Grátis"}</span></div>
+            {Number(store.storefront_config?.shipping?.free_above || 0) > 0 && fee > 0 && <p className="text-xs text-muted-foreground">Frete grátis acima de {brl(Number(store.storefront_config.shipping.free_above))}.</p>}
+            <div className="flex justify-between font-bold border-t border-border pt-2"><span>Total</span><span>{brl(priced.total)}</span></div>
           </div>
           <div className="space-y-2">
             <Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
             <Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
-            <Input placeholder="Endereço de entrega" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} />
+            {shipOpts.length > 1 && <select aria-label="Forma de entrega" className="h-10 w-full px-3 rounded-md bg-background border border-input text-sm" value={method} onChange={e=>setShipMethod(e.target.value)}>{shipOpts.map(o=><option key={o.id} value={o.id}>{o.label}{o.fee>0?` · ${brl(o.fee)}`:" · Grátis"}</option>)}</select>}
+            <div className="flex gap-2"><Input placeholder="Cupom de desconto" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={40} /><Button type="button" variant="outline" disabled={!couponCode.trim()} onClick={applyCoupon}>Aplicar</Button></div>
+            {couponMsg && <p className="text-xs text-muted-foreground">{couponMsg}</p>}
+            {needsAddress && <Input placeholder="Endereço de entrega" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} />}
             <Textarea placeholder="Observações (opcional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
             {belowMin && <p className="text-sm text-destructive">Pedido mínimo: {brl(minOrder)}. Faltam {brl(minOrder - total)}.</p>}
             {store.infinitepay_enabled && (
