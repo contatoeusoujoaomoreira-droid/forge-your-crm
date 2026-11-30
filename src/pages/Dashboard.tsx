@@ -29,6 +29,7 @@ import InboxPage from "@/components/dashboard/InboxPage";
 import AutomationHub from "@/components/dashboard/AutomationHub";
 import OrdersCenter from "@/components/dashboard/operations/OrdersCenter";
 import StockPage from "@/components/dashboard/operations/StockPage";
+import PosPage from "@/components/dashboard/operations/PosPage";
 import TrackingDashboard from "@/components/dashboard/TrackingDashboard";
 import RequestCreditsModal from "@/components/dashboard/RequestCreditsModal";
 
@@ -42,6 +43,7 @@ const allTabs = [
   { id: "products", label: "Catálogo", icon: Package, group: "ops" },
   { id: "stock", label: "Estoque", icon: Boxes, group: "ops" },
   { id: "orders", label: "Pedidos", icon: ClipboardList, group: "ops" },
+  { id: "pos", label: "PDV Balcão", icon: ShoppingCart, group: "ops" },
   { id: "store", label: "Ajustes da Loja", icon: ShoppingCart, group: "sales" },
   { id: "members", label: "Área de Membros", icon: GraduationCap, group: "sales" },
   { id: "automation", label: "Robôs IA & Campanhas", icon: Zap, group: "tools" },
@@ -57,7 +59,7 @@ const pillars = [
   { id: "painel", label: "Painel", icon: BarChart3, tabs: ["analytics", "tracking"] },
   { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "automation"] },
   { id: "crm", label: "CRM & Clientes", icon: Users, tabs: ["crm", "clients", "import", "imported"] },
-  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "products", "stock", "members", "store"] },
+  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "pos", "products", "stock", "members", "store"] },
   { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "admin"] },
 ] as const;
 
@@ -351,6 +353,7 @@ const Dashboard = () => {
             {viewTab === "members" && <MembersAdmin />}
             {viewTab === "orders" && <OrdersCenter />}
             {viewTab === "stock" && <StockPage />}
+            {viewTab === "pos" && <PosPage />}
             {viewTab === "automation" && <AutomationHub />}
             {viewTab === "settings" && <SettingsPage />}
             {viewTab === "admin" && <SuperAdminPanel />}
