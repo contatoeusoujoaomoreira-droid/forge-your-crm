@@ -36,8 +36,8 @@ export default function PosPage() {
       supabase.from("store_settings").select("id,store_name,storefront_config").eq("user_id", user.id).maybeSingle(),
       supabase.from("store_orders").select("total").eq("user_id", user.id).neq("status", "cancelado").gte("created_at", start.toISOString()),
     ]);
-    setProducts(ps || []); setStore(st);
-    setGoalInput(String(st?.storefront_config?.monthly_goal || ""));
+    setProducts(ps || []); setStore(st as any);
+    setGoalInput(String((st?.storefront_config as any)?.monthly_goal || ""));
     setSold((os || []).reduce((s: number, o: any) => s + Number(o.total || 0), 0));
   };
   useEffect(() => { load(); }, [user]);
@@ -89,7 +89,7 @@ export default function PosPage() {
   const saveGoal = async () => {
     if (!user || !store?.id) return toast.error("Salve os Ajustes da Loja primeiro");
     const goal = Number(goalInput.replace(",", ".")) || 0;
-    const { error } = await supabase.from("store_settings").update({ storefront_config: { ...(store.storefront_config || {}), monthly_goal: goal } }).eq("user_id", user.id);
+    const { error } = await supabase.from("store_settings").update({ storefront_config: { ...((store.storefront_config as any) || {}), monthly_goal: goal } as any }).eq("user_id", user.id);
     if (error) return toast.error(error.message);
     toast.success("Meta salva"); load();
   };
