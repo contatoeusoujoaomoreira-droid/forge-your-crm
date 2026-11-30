@@ -33,24 +33,33 @@ import TrackingDashboard from "@/components/dashboard/TrackingDashboard";
 import RequestCreditsModal from "@/components/dashboard/RequestCreditsModal";
 
 const allTabs = [
-  { id: "analytics", label: "Dashboard", icon: BarChart3, group: "crm" },
+  { id: "analytics", label: "Visão Geral", icon: BarChart3, group: "crm" },
   { id: "tracking", label: "Rastreador", icon: Target, group: "crm" },
-  { id: "crm", label: "CRM", icon: LayoutDashboard, group: "crm" },
-  { id: "clients", label: "Clientes", icon: Users, group: "crm" },
-  { id: "import", label: "Importar", icon: Upload, group: "crm" },
-  { id: "imported", label: "Importados", icon: CheckCircle2, group: "crm" },
-  { id: "products", label: "Produtos", icon: Package, group: "ops" },
+  { id: "crm", label: "Funil", icon: LayoutDashboard, group: "crm" },
+  { id: "clients", label: "Base de Clientes", icon: Users, group: "crm" },
+  { id: "import", label: "Importar Contatos", icon: Upload, group: "crm" },
+  { id: "imported", label: "Listas Importadas", icon: CheckCircle2, group: "crm" },
+  { id: "products", label: "Catálogo", icon: Package, group: "ops" },
   { id: "stock", label: "Estoque", icon: Boxes, group: "ops" },
   { id: "orders", label: "Pedidos", icon: ClipboardList, group: "ops" },
-  { id: "store", label: "Loja Virtual", icon: ShoppingCart, group: "sales" },
+  { id: "store", label: "Ajustes da Loja", icon: ShoppingCart, group: "sales" },
   { id: "members", label: "Área de Membros", icon: GraduationCap, group: "sales" },
-  { id: "automation", label: "Automação", icon: Zap, group: "tools" },
-  { id: "chat", label: "Chat", icon: MessageCircle, group: "comms" },
-  { id: "settings", label: "Configurações", icon: Settings, group: "system" },
+  { id: "automation", label: "Robôs IA & Campanhas", icon: Zap, group: "tools" },
+  { id: "chat", label: "Inbox WhatsApp", icon: MessageCircle, group: "comms" },
+  { id: "settings", label: "Minha Conta & Conexões", icon: Settings, group: "system" },
   { id: "admin", label: "Super Admin", icon: Shield, group: "system" },
 ] as const;
 
 type Tab = (typeof allTabs)[number]["id"];
+
+// 5 pilares: cada um agrupa abas existentes (links antigos ?tab=... continuam funcionando).
+const pillars = [
+  { id: "painel", label: "Painel", icon: BarChart3, tabs: ["analytics", "tracking"] },
+  { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "automation"] },
+  { id: "crm", label: "CRM & Clientes", icon: Users, tabs: ["crm", "clients", "import", "imported"] },
+  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "products", "stock", "members", "store"] },
+  { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "admin"] },
+] as const;
 
 interface Notification {
   id: string;
@@ -142,13 +151,17 @@ const Dashboard = () => {
   });
 
   const viewTab: Tab = tabs.some((t) => t.id === activeTab) ? activeTab : "settings";
+  const visiblePillars = pillars
+    .map((p) => ({ ...p, visible: p.tabs.map((id) => tabs.find((t) => t.id === id)).filter(Boolean) as typeof tabs }))
+    .filter((p) => p.visible.length > 0);
+  const activePillar = visiblePillars.find((p) => p.visible.some((t) => t.id === viewTab));
   const crmTabs = tabs.filter((t) => t.group === "crm");
   const opsTabs = tabs.filter((t) => t.group === "ops");
   const salesTabs = tabs.filter((t) => t.group === "sales");
   const toolsTabs = tabs.filter((t) => t.group === "tools");
   const commsTabs = tabs.filter((t) => t.group === "comms");
   const systemTabs = tabs.filter((t) => t.group === "system");
-  const mobileTabs = ["analytics", "crm", "chat", "automation", "settings"]
+  const mobileTabs = ["analytics", "chat", "crm", "orders", "settings"]
     .map((id) => tabs.find((t) => t.id === id))
     .filter(Boolean) as typeof tabs;
   const visibleMobileTabs = mobileTabs.length >= 4 ? mobileTabs : tabs.slice(0, 5);
@@ -201,44 +214,17 @@ const Dashboard = () => {
         </div>
 
         <nav className="flex-1 py-4 space-y-1 px-2 overflow-y-auto">
-          {crmTabs.length > 0 && <p className={`text-[10px] uppercase tracking-wider text-sidebar-foreground mb-2 ${sidebarCollapsed ? "text-center" : "px-2"}`}>
-            {sidebarCollapsed ? "—" : "CRM"}
-          </p>}
-          {renderTabGroup(crmTabs)}
-
-          {[["Operação", opsTabs], ["Vendas", salesTabs]].map(([label, list]: any) => list.length > 0 && (
-            <div key={label}>
-              <p className={`text-[10px] uppercase tracking-wider text-sidebar-foreground mb-2 mt-6 ${sidebarCollapsed ? "text-center" : "px-2"}`}>
-                {sidebarCollapsed ? "—" : label}
-              </p>
-              {renderTabGroup(list)}
-            </div>
-          ))}
-
-          {toolsTabs.length > 0 && (
-            <div>
-              <p className={`text-[10px] uppercase tracking-wider text-sidebar-foreground mb-2 mt-6 ${sidebarCollapsed ? "text-center" : "px-2"}`}>
-                {sidebarCollapsed ? "—" : "Ferramentas"}
-              </p>
-              {renderTabGroup(toolsTabs)}
-            </div>
-          )}
-
-          {commsTabs.length > 0 && (
-            <div>
-              <p className={`text-[10px] uppercase tracking-wider text-sidebar-foreground mb-2 mt-6 ${sidebarCollapsed ? "text-center" : "px-2"}`}>
-                {sidebarCollapsed ? "—" : "Comunicação"}
-              </p>
-              {renderTabGroup(commsTabs)}
-            </div>
-          )}
-
-          <div>
-          <p className={`text-[10px] uppercase tracking-wider text-sidebar-foreground mb-2 mt-6 ${sidebarCollapsed ? "text-center" : "px-2"}`}>
-            {sidebarCollapsed ? "—" : "Sistema"}
-          </p>
-          {renderTabGroup(systemTabs)}
-          </div>
+          {visiblePillars.map((p) => {
+            const Icon = p.icon;
+            const active = activePillar?.id === p.id;
+            return (
+              <button key={p.id} onClick={() => { setActiveTab(p.visible[0].id); setMobileSidebarOpen(false); }}
+                className={`flex items-center gap-3 w-full rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-sidebar-accent text-lime" : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"} ${sidebarCollapsed ? "justify-center px-2" : ""}`}>
+                <Icon className="h-4 w-4 shrink-0" />
+                {!sidebarCollapsed && <span>{p.label}</span>}
+              </button>
+            );
+          })}
         </nav>
 
         <div className="border-t border-sidebar-border p-3">
@@ -270,7 +256,7 @@ const Dashboard = () => {
               <Menu className="h-5 w-5" />
             </Button>
           <h1 className="text-base sm:text-lg font-semibold text-foreground truncate">
-            {tabs.find((t) => t.id === activeTab)?.label}
+            {activePillar?.label}
           </h1>
           </div>
           <div className="flex items-center gap-1 sm:gap-3 shrink-0">
@@ -336,6 +322,20 @@ const Dashboard = () => {
         </header>
 
         <div className="max-w-full overflow-x-hidden p-3 pb-24 sm:p-6 sm:pb-24 md:pb-6">
+          {activePillar && activePillar.visible.length > 1 && (
+            <div className="mb-5 flex gap-1 overflow-x-auto border-b border-border">
+              {activePillar.visible.map((t) => {
+                const Icon = t.icon;
+                const on = viewTab === t.id;
+                return (
+                  <button key={t.id} onClick={() => setActiveTab(t.id)}
+                    className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${on ? "border-primary text-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                    <Icon className="h-4 w-4" />{t.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
             {viewTab === "crm" && <CRMKanban focusLeadId={focusLeadId || undefined} />}
             {viewTab === "clients" && <div className="space-y-8"><StoreCustomers /><CRMClients /></div>}
@@ -359,12 +359,12 @@ const Dashboard = () => {
       </main>
 
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background/95 backdrop-blur border-t border-border grid grid-cols-5">
-        {visibleMobileTabs.map((tab) => {
-          const Icon = tab.icon;
+        {visiblePillars.map((p) => {
+          const Icon = p.icon;
           return (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`min-w-0 flex flex-col items-center py-2.5 text-[10px] ${activeTab === tab.id ? "text-lime" : "text-muted-foreground"}`}>
+            <button key={p.id} onClick={() => setActiveTab(p.visible[0].id)} className={`min-w-0 flex flex-col items-center py-2.5 text-[10px] ${activePillar?.id === p.id ? "text-lime" : "text-muted-foreground"}`}>
               <Icon className="h-5 w-5 mb-1" />
-              <span className="w-full px-1 truncate text-center">{tab.label}</span>
+              <span className="w-full px-1 truncate text-center">{p.label}</span>
             </button>
           );
         })}
