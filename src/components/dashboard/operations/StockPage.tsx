@@ -7,7 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Boxes, Search, ArrowDownUp } from "lucide-react";
+import { Boxes, Search, ArrowDownUp, ScanBarcode } from "lucide-react";
+import StockAudit from "./StockAudit";
 
 const brl = (v: number) => Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const MOVE_TYPES: Record<string, { label: string; sign: 1 | -1 | 0 }> = {
@@ -28,11 +29,12 @@ export default function StockPage() {
   const [q, setQ] = useState("");
   const [onlyLow, setOnlyLow] = useState(false);
   const [mv, setMv] = useState<any | null>(null);
+  const [auditing, setAuditing] = useState(false);
 
   const load = async () => {
     if (!user) return;
     const [p, m] = await Promise.all([
-      supabase.from("products_services").select("id, name, sku, unit, stock_qty, low_stock_threshold, cost_price, price, is_active").eq("user_id", user.id).order("name").limit(2000),
+      supabase.from("products_services").select("id, name, sku, barcode, unit, stock_qty, low_stock_threshold, cost_price, price, is_active, item_type").eq("user_id", user.id).eq("item_type", "product").order("name").limit(5000),
       supabase.from("stock_movements").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(50),
     ]);
     setProducts(p.data || []); setMoves(m.data || []);
@@ -46,10 +48,14 @@ export default function StockPage() {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-2xl font-bold flex items-center gap-2"><Boxes className="h-6 w-6 text-primary" />Estoque</h2>
-        <p className="text-sm text-muted-foreground">Entradas, saídas, perdas, avarias e inventário. Vendas e cancelamentos são lançados automaticamente.</p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold flex items-center gap-2"><Boxes className="h-6 w-6 text-primary" />Estoque</h2>
+          <p className="text-sm text-muted-foreground">Entradas, saídas, perdas, avarias e inventário. Vendas e cancelamentos são lançados automaticamente.</p>
+        </div>
+        {!auditing && <Button onClick={() => setAuditing(true)}><ScanBarcode className="h-4 w-4 mr-2" />Auditoria por código</Button>}
       </div>
+      {auditing ? <StockAudit products={products} onDone={load} onClose={() => setAuditing(false)} /> : <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <Card className="p-4"><p className="text-xs text-muted-foreground">Produtos</p><p className="text-xl font-bold">{products.length}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Estoque baixo</p><p className="text-xl font-bold text-destructive">{products.filter((p) => isLow(p) && Number(p.stock_qty) > 0).length}</p></Card>
@@ -90,6 +96,7 @@ export default function StockPage() {
           </div>
         )}
       </Card>
+      </div>}
       {mv && <MoveDialog product={mv} onClose={() => setMv(null)} onDone={() => { setMv(null); load(); }} />}
     </div>
   );

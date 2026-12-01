@@ -1,4 +1,5 @@
 # Solicitação atual
+- [x] Fase 4 complementar: auditoria de estoque por leitor USB/câmera, revisão de divergências e gravação atômica com histórico; fluxo real validado com produto temporário e 10 testes aprovados.
 - [ ] Concluir revisão da loja, implantação das funções, testes reais de pedido e validação da segurança dos pedidos antigos.
 - [ ] Reformular a loja pública com cabeçalho comercial, categorias, banner, filtros e informações de atendimento, preservando produtos e serviços.
 - [ ] Ampliar configurações da loja com orientações de tamanho e upload WEBP.

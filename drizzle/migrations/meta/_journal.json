@@ -155,6 +155,13 @@
       "when": 1795892545935,
       "tag": "0021_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796131675184,
+      "tag": "0022_secure_stock_inventory_audit",
+      "breakpoints": true
     }
   ]
 }
