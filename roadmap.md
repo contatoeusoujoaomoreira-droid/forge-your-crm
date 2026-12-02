@@ -1,4 +1,7 @@
 # Solicitação atual
+- [x] Criar galeria com 30 temas próprios em 23 segmentos, demonstração com produtos reais e aplicação segura.
+- [x] Ampliar personalização de cabeçalho, fotos, colunas, banners, benefícios e categorias; registrar pesquisa e oportunidades em docs/temas-e-evolucao-da-loja.md.
+- [x] Validar seleção, personalização, salvamento/reabertura, loja pública e carrinho na conta conectada; aparência original restaurada, 13 testes aprovados.
 - [x] Fase 4 complementar: auditoria de estoque por leitor USB/câmera, revisão de divergências e gravação atômica com histórico; fluxo real validado com produto temporário e 10 testes aprovados.
 - [ ] Concluir revisão da loja, implantação das funções, testes reais de pedido e validação da segurança dos pedidos antigos.
 - [ ] Reformular a loja pública com cabeçalho comercial, categorias, banner, filtros e informações de atendimento, preservando produtos e serviços.

@@ -13,7 +13,9 @@ import OrdersCenter from "../operations/OrdersCenter";
 import StorePromotions from "./StorePromotions";
 import { STORE_IMAGE_ACCEPT, STORE_IMAGE_SPECS, validateStoreImage } from "@/lib/storeAppearance";
 import { validTrackingConfig } from "@/lib/storeTracking";
-import StoreDevicePreview from "./StoreDevicePreview";
+import StoreThemesGallery from "./StoreThemesGallery";
+import StoreThemePreview from "@/components/store/StoreThemePreview";
+import { updateStoreConfig } from "@/lib/storeThemes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NOTIFY_EVENTS } from "../../../../supabase/functions/_shared/orderNotify";
 
@@ -23,6 +25,7 @@ export default function StoreSettings() {
   const { user } = useAuth();
   const [s, setS] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const [previewProducts, setPreviewProducts] = useState<any[]>([]);
   const [ipTest, setIpTest] = useState<{ ok: boolean; message: string } | null>(null);
   const [ipTesting, setIpTesting] = useState(false);
   const testInfinitePay = async () => {
@@ -47,7 +50,7 @@ export default function StoreSettings() {
     toast.success("Imagem enviada! Clique em Salvar loja.");
   };
   const imageValue = (field:string) => field === "mobile_banner" ? s.storefront_config?.mobile_banner : s[field];
-  const config = (key:string,value:any) => setS((x:any)=>({...x,storefront_config:{...x.storefront_config,[key]:value}}));
+  const config = (key:string,value:any) => setS((x:any)=>updateStoreConfig(x,key,value));
   const ImgField = ({ field, label, wide }: { field: "logo_url" | "banner_url" | "mobile_banner"; label: string; wide?: boolean }) => (
     <div><Label>{label}</Label>
       <div className="flex items-center gap-3 mt-1">
@@ -64,6 +67,10 @@ export default function StoreSettings() {
     if (!user) return;
     supabase.from("store_settings").select("*").eq("user_id", user.id).maybeSingle().then(({ data }) => {
       setS(data || { store_name: "Minha Loja", slug: `loja-${user.id.slice(0, 6)}`, whatsapp: "", logo_url: "", primary_color: "#84cc16", welcome_text: "", is_published: false });
+    });
+    supabase.from("products_services").select("id,name,description,category,unit,price,wholesale_price,wholesale_min_qty,stock_qty,images,sku").eq("user_id",user.id).eq("is_active",true).eq("show_in_catalog",true).order("name").then(({data,error})=>{
+      if(error)toast.error("Não foi possível carregar os produtos da demonstração.");
+      setPreviewProducts(data||[]);
     });
   }, [user]);
 
@@ -114,6 +121,7 @@ export default function StoreSettings() {
       <Tabs defaultValue="geral">
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="geral">Geral</TabsTrigger>
+          <TabsTrigger value="temas">Temas</TabsTrigger>
           <TabsTrigger value="visual">Aparência</TabsTrigger>
           <TabsTrigger value="conteudo">Conteúdo da loja</TabsTrigger>
           <TabsTrigger value="pagamento">Pagamento e entrega</TabsTrigger>
@@ -132,6 +140,7 @@ export default function StoreSettings() {
         
         <div><Label>Horário de funcionamento</Label><Input value={s.opening_hours || ""} onChange={(e) => setS({ ...s, opening_hours: e.target.value })} placeholder="Seg a Sáb, 8h às 18h" /></div>
         </div></TabsContent>
+        <TabsContent value="temas"><StoreThemesGallery store={s} products={previewProducts} onChange={setS} /></TabsContent>
         <TabsContent value="visual"><div className="p-4 grid gap-6 md:grid-cols-2">
         <div className="space-y-4"><ImgField field="logo_url" label="Logo da loja" />
         <ImgField field="banner_url" label="Banner principal" wide /><ImgField field="mobile_banner" label="Banner para celular" wide /></div>
@@ -143,15 +152,27 @@ export default function StoreSettings() {
           </div>
           {s.store_theme === "custom" && <div className="flex items-center gap-2 mt-2"><Input type="color" className="h-10 w-24 p-1" value={s.store_bg_color || "#f5f0e8"} onChange={(e) => setS({ ...s, store_bg_color: e.target.value })} /><span className="text-xs text-muted-foreground">Cor do fundo. O texto se ajusta sozinho para ficar legível.</span></div>}
         </div>
-        <div><Label>Cor principal</Label><Input type="color" className="h-10 w-24 p-1" value={s.primary_color || "#84cc16"} onChange={(e) => setS({ ...s, primary_color: e.target.value })} /></div>
+        <div><Label>Cor principal</Label>{s.storefront_config?.palette && !s.primary_color ? <Button type="button" variant="outline" className="block mt-1" onClick={()=>setS({...s,primary_color:"#84cc16"})}>Personalizar cor do tema</Button> : <Input aria-label="Cor principal" type="color" className="h-10 w-24 p-1" value={s.primary_color || "#84cc16"} onChange={(e) => setS({ ...s, primary_color: e.target.value })} />}{s.storefront_config?.palette&&s.primary_color&&<Button variant="link" size="sm" onClick={()=>setS({...s,primary_color:null})}>Usar cor original do tema</Button>}</div>
         <div><Label>Mensagem de boas-vindas</Label><Textarea rows={2} value={s.welcome_text || ""} onChange={(e) => setS({ ...s, welcome_text: e.target.value })} placeholder="Ex: Entregamos em toda a região em até 24h!" /></div></div>
         <div className="md:col-span-2 border-t border-border pt-4 space-y-3"><Label>Modelo da loja</Label>
           <div className="grid gap-2 sm:grid-cols-3">
             {[["grid","Vitrine","Fotos grandes em destaque, ideal para varejo."],["list","Atacado / Distribuidora","Lista compacta com SKU e quantidade rápida."],["compact","Catálogo Express","Cards menores, mais produtos por tela."]].map(([v,l,d]) => (
-              <button key={v} type="button" onClick={() => config("layout", v)} className={`text-left rounded-md border p-3 transition-colors ${(s.storefront_config?.layout || "grid") === v ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"}`}><p className="font-semibold text-sm">{l}</p><p className="text-xs text-muted-foreground">{d}</p></button>
+              <Button key={v} type="button" variant="outline" onClick={() => config("layout", v)} className={`text-left h-auto whitespace-normal block p-3 ${(s.storefront_config?.layout || "grid") === v ? "border-primary bg-primary/10" : "border-border"}`}><span className="block font-semibold text-sm">{l}</span><span className="block text-xs text-muted-foreground">{d}</span></Button>
             ))}
           </div>
-          {s.id && <StoreDevicePreview url={url} />}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["header_layout","Cabeçalho",[["classic","Busca em destaque"],["centered","Marca centralizada"],["minimal","Discreto"]],"classic"],
+              ["image_ratio","Formato das fotos",[["square","Quadradas"],["portrait","Verticais"],["landscape","Horizontais"]],"square"],
+              ["font_style","Tipografia dos títulos",[["sans","Moderna"],["serif","Editorial"]],"sans"],
+              ["desktop_columns","Produtos por linha no computador",[["3","3 produtos"],["4","4 produtos"],["5","5 produtos"]],"4"],
+              ["mobile_columns","Produtos por linha no celular",[["2","2 produtos"],["3","3 produtos"]],"2"],
+              ["banner_width","Largura do banner",[["contained","Alinhado ao catálogo"],["full","Largura completa"]],"contained"],
+            ].map(([key,label,options,fallback])=><div key={String(key)}><Label htmlFor={String(key)}>{String(label)}</Label><select id={String(key)} className="mt-1 h-10 w-full px-3 rounded-md border border-input bg-background text-foreground text-sm" value={s.storefront_config?.[String(key)]||String(fallback)} onChange={e=>config(String(key),e.target.value)}>{(options as string[][]).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></div>)}
+          </div>
+          <div className="flex flex-wrap gap-5">{[["show_benefits","Barra de benefícios"],["show_categories","Seção de categorias"]].map(([k,l])=><div key={k} className="flex items-center gap-2"><Switch id={k} checked={s.storefront_config?.[k]!==false} onCheckedChange={v=>config(k,v)} /><Label htmlFor={k}>{l}</Label></div>)}</div>
+          <h3 className="font-semibold pt-3">Prévia da aparência</h3>
+          <StoreThemePreview store={s} products={previewProducts} />
         </div>
         </div></TabsContent>
         <TabsContent value="conteudo"><div className="py-4 grid gap-4 md:grid-cols-2">

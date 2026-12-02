@@ -1,4 +1,6 @@
 # Integration rules
+- Store themes are versioned appearance recipes merged into storefront_config; gallery previews and public catalog share the header and product-card renderers to prevent visual drift and preserve business settings.
+- Theme previews render through an isolated same-origin iframe portal with scoped CSS and owner-provided media, so device breakpoints work without saving or publishing changes.
 - Keep external tool credentials in the service-only credentials table; browser forms submit replacement values without reading existing secrets, to prevent credential exposure.
 - Resolve WhatsApp deletion credentials from an owned saved connection and remove the local record only after remote success, to avoid cross-tenant deletion and abandoned instances.
 - Never adopt arbitrary server instances or retry uncertain instance creation automatically, because these actions can affect another tenant or create duplicates.

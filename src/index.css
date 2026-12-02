@@ -198,6 +198,22 @@
 }
 
 @layer utilities {
+  .store-palette-leaf { --primary: 148 58% 30%; --primary-foreground: 0 0% 100%; }
+  .store-palette-ocean { --primary: 210 80% 42%; --primary-foreground: 0 0% 100%; }
+  .store-palette-teal { --primary: 178 70% 29%; --primary-foreground: 0 0% 100%; }
+  .store-palette-rose { --primary: 343 57% 42%; --primary-foreground: 0 0% 100%; }
+  .store-palette-coral { --primary: 12 76% 42%; --primary-foreground: 0 0% 100%; }
+  .store-palette-gold { --primary: 42 73% 33%; --primary-foreground: 0 0% 100%; }
+  .store-palette-lime { --primary: 84 81% 44%; --primary-foreground: 0 0% 5%; }
+  .store-dark.store-palette-leaf { --primary: 148 54% 55%; --primary-foreground: 0 0% 5%; }
+  .store-dark.store-palette-ocean { --primary: 210 84% 65%; --primary-foreground: 0 0% 5%; }
+  .store-dark.store-palette-teal { --primary: 178 61% 52%; --primary-foreground: 0 0% 5%; }
+  .store-dark.store-palette-rose { --primary: 343 66% 68%; --primary-foreground: 0 0% 5%; }
+  .store-dark.store-palette-coral { --primary: 12 86% 65%; --primary-foreground: 0 0% 5%; }
+  .store-dark.store-palette-gold { --primary: 42 73% 60%; --primary-foreground: 0 0% 5%; }
+  .storefront { --ring: var(--primary); letter-spacing: 0; }
+  .storefront h1, .storefront h2, .storefront h3 { letter-spacing: 0; }
+  .store-font-serif h1, .store-font-serif h2, .store-font-serif h3 { font-family: Georgia, 'Times New Roman', serif; }
   .text-gradient-lime {
     background: var(--gradient-lime-text);
     -webkit-background-clip: text;

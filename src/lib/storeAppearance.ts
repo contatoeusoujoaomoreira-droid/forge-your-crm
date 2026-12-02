@@ -22,7 +22,11 @@ export function storeThemeStyle(store: any) {
     h=(h*60+360)%360;
     return `${h} ${s*100}% ${l*100}%`;
   };
-  return { className: (custom ? lightColor(custom) : store.store_theme === 'light') ? 'light' : 'store-dark', style: {
+  const palette = store.storefront_config?.palette;
+  const paletteClasses: Record<string,string> = {leaf:'store-palette-leaf',ocean:'store-palette-ocean',teal:'store-palette-teal',rose:'store-palette-rose',coral:'store-palette-coral',gold:'store-palette-gold',lime:'store-palette-lime'};
+  const paletteClass = paletteClasses[palette] || '';
+  const tone = (custom ? lightColor(custom) : store.store_theme === 'light') ? 'light' : 'store-dark';
+  return { className: `storefront ${tone} ${paletteClass} ${store.storefront_config?.font_style === 'serif' ? 'store-font-serif' : ''}`, style: {
     ...(color ? { '--primary': hsl(color), '--primary-foreground': lightColor(color) ? '0 0% 5%' : '0 0% 100%', '--ring': hsl(color) } : {}),
     ...(custom ? { '--background': hsl(custom) } : {}),
   } };

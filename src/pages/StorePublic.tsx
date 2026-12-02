@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Minus, Plus, Search, ShoppingCart, Package, MessageCircle } from "lucide-react";
+import StoreProductCard from "@/components/store/StoreProductCard";
+import { storeCatalogClasses } from "@/lib/storeThemes";
 import StorefrontHeader from "@/components/store/StorefrontHeader";
 import OrderTracking from "@/components/store/OrderTracking";
 import ThankYou from "@/components/store/ThankYou";
@@ -135,7 +137,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   const {className:themeClass,style}=storeThemeStyle(store);
   const bgStyle=style as React.CSSProperties;
   const layout=store.storefront_config?.layout || "grid";
-  const layoutCls=layout==="list"?{main:"gap-2 grid-cols-1 lg:grid-cols-2",card:"flex flex-row",img:"w-24 h-24 sm:w-28 sm:h-28"}:layout==="compact"?{main:"gap-2 grid-cols-3 md:grid-cols-4 lg:grid-cols-6",card:"flex flex-col",img:"aspect-square"}:{main:"gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",card:"flex flex-col",img:"aspect-square"};
+  const layoutCls=storeCatalogClasses(store.storefront_config);
 
   return (
     <div className={`min-h-screen bg-background text-foreground pb-24 ${themeClass}`} style={bgStyle}>
@@ -148,36 +150,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
         </div>
       </section>
       <main className={`max-w-7xl mx-auto px-4 py-5 grid ${layoutCls.main}`}>
-        {shown.map((p) => {
-          const qty = cart[p.id] || 0;
-          return (
-            <div key={p.id} className={`rounded-lg border border-border overflow-hidden bg-card ${layoutCls.card}`}>
-              <div className={`bg-muted flex items-center justify-center cursor-pointer shrink-0 ${layoutCls.img}`} onClick={() => setViewItem(p)}>
-                {p.images?.[0] ? <img src={p.images[0]} alt={p.name} className="w-full h-full object-contain p-3" loading="lazy" /> : <Package className="h-10 w-10 text-muted-foreground" />}
-              </div>
-              <div className={`flex-1 flex flex-col gap-2 min-w-0 ${layout === "compact" ? "p-2" : "p-3"}`}>
-                <p className="text-sm font-medium leading-tight line-clamp-2">{p.name}</p>
-                {layout === "list" && p.sku && <p className="text-xs text-muted-foreground">SKU {p.sku}</p>}
-                {p.price != null && <p className="font-bold">{brl(Number(p.price))}<span className="text-xs font-normal text-muted-foreground"> /{p.unit}</span></p>}
-                {p.wholesale_price != null && <p className="text-xs" >{brl(Number(p.wholesale_price))} a partir de {p.wholesale_min_qty ?? 1}</p>}
-                {p.item_type !== "service" && Number(p.stock_qty) <= 0 && <p className="text-xs text-muted-foreground">Esgotado</p>}
-                <div className="mt-auto pt-1">
-                  {p.item_type === "service" ? (
-                    <Button size="sm" className="w-full"  disabled={sending} onClick={() => setViewItem(p)}>Contratar</Button>
-                  ) : qty === 0 ? (
-                    <Button size="sm" className="w-full"  disabled={Number(p.stock_qty)<=0} onClick={() => setQty(p.id, 1)}>Comprar</Button>
-                  ) : (
-                    <div className="flex items-center justify-between border border-border rounded-md">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setQty(p.id, qty - 1)}><Minus className="h-4 w-4" /></Button>
-                      <input className="w-10 text-center bg-transparent text-sm" value={qty} onChange={(e) => setQty(p.id, Number(e.target.value.replace(/\D/g, "")) || 0)} />
-                      <Button size="icon" variant="ghost" className="h-8 w-8" disabled={qty>=Number(p.stock_qty)} onClick={() => setQty(p.id, qty + 1)}><Plus className="h-4 w-4" /></Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          );
-        })}
+        {shown.map(p => <StoreProductCard key={p.id} product={p} config={store.storefront_config} qty={cart[p.id] || 0} onQuantity={qty=>setQty(p.id,qty)} onView={()=>setViewItem(p)} />)}
         {shown.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">Nenhum produto encontrado.</p>}
       </main>
 
