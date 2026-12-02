@@ -13,7 +13,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { STORE_IMAGE_ACCEPT, validateStoreImage } from "@/lib/storeAppearance";
 import { toast } from "sonner";
 import CatalogImporter from "./CatalogImporter";
-import MemberLessons from "./MemberLessons";
 import { Plus, Upload, FileCode, Download, Pencil, Trash2, Package, AlertTriangle, Search, Webhook, History, Link2, Copy } from "lucide-react";
 
 export type Product = {
@@ -206,8 +205,8 @@ export default function ProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2"><Package className="h-6 w-6 text-primary" />Produtos & Serviços</h2>
-          <p className="text-sm text-muted-foreground">Cadastre produtos (com estoque) ou serviços (consultoria, marketing, aulas...). Os itens ativos aparecem na sua Loja Virtual.</p>
+          <h2 className="text-2xl font-bold flex items-center gap-2"><Package className="h-6 w-6 text-primary" />Catálogo de Produtos</h2>
+          <p className="text-sm text-muted-foreground">Cadastre seus produtos com preço, estoque e código de barras. Os itens ativos aparecem na sua loja.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={downloadTemplate}><Download className="h-4 w-4 mr-1" />Modelo de planilha</Button>
@@ -215,7 +214,6 @@ export default function ProductsPage() {
           <Button variant="outline" size="sm" onClick={() => xmlRef.current?.click()}><FileCode className="h-4 w-4 mr-1" />Importar XML (NF-e)</Button>
           <Button variant="outline" size="sm" onClick={() => setShowCatalog(true)}><FileCode className="h-4 w-4 mr-1" />Importar catálogo (Feed XML)</Button>
           <Button variant="outline" size="sm" onClick={() => setShowApi(true)}><Webhook className="h-4 w-4 mr-1" />API / Webhook</Button>
-          <Button size="sm" variant="outline" onClick={() => setEdit({ ...empty, item_type: "service", unit: "serviço" })}><Plus className="h-4 w-4 mr-1" />Novo serviço</Button>
           <Button size="sm" onClick={() => setEdit({ ...empty })}><Plus className="h-4 w-4 mr-1" />Novo produto</Button>
         </div>
         <input ref={sheetRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importSheet(f); e.target.value = ""; }} />
@@ -235,7 +233,7 @@ export default function ProductsPage() {
           <Input className="pl-9" placeholder="Buscar por nome, código, marca ou categoria" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <select className="h-10 px-3 rounded-md border border-input bg-background text-sm" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="">Produtos e serviços</option><option value="product">Só produtos</option><option value="service">Só serviços</option>
+          <option value="">Todos os itens</option><option value="product">Só produtos</option>
         </select>
         <select className="h-10 px-3 rounded-md border border-input bg-background text-sm" value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
           <option value="">Todas as categorias</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -280,16 +278,9 @@ export default function ProductsPage() {
 
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>{edit?.item_type === "service" ? (edit?.id ? "Editar serviço" : "Novo serviço") : (edit?.id ? "Editar produto" : "Novo produto")}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{edit?.id ? "Editar produto" : "Novo produto"}</DialogTitle></DialogHeader>
           {edit && (
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2"><Label>Tipo</Label>
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <Button type="button" variant={edit.item_type !== "service" ? "default" : "outline"} onClick={() => setEdit({ ...edit, item_type: "product", unit: UNITS.includes(edit.unit) ? edit.unit : "un" })}>Produto (com estoque)</Button>
-                  <Button type="button" variant={edit.item_type === "service" ? "default" : "outline"} onClick={() => setEdit({ ...edit, item_type: "service", unit: SERVICE_UNITS.includes(edit.unit) ? edit.unit : "serviço" })}>Serviço</Button>
-                </div></div>
-              {edit.item_type === "service" && <div className="col-span-2 flex items-center justify-between rounded-md border border-border p-3"><div><Label>Infoproduto / curso digital</Label><p className="text-xs text-muted-foreground">Sem entrega física. Após o pagamento o cliente recebe o acesso à área de membros no WhatsApp.</p></div><Switch checked={edit.delivery_type === "digital"} onCheckedChange={(v) => setEdit({ ...edit, delivery_type: v ? "digital" : "physical" })} /></div>}
-              {edit.item_type === "service" && edit.delivery_type === "digital" && (edit.id && user ? <div className="col-span-2"><MemberLessons productId={edit.id} userId={user.id} /></div> : <p className="col-span-2 text-xs text-muted-foreground">Salve o item para cadastrar as aulas.</p>)}
               <div className="col-span-2"><Label>Nome *</Label><Input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></div>
               <div><Label>Código / SKU</Label><Input value={edit.sku || ""} onChange={(e) => setEdit({ ...edit, sku: e.target.value })} /></div>
               {edit.item_type !== "service" && <div><Label>Código de barras</Label><Input value={edit.barcode || ""} onChange={(e) => setEdit({ ...edit, barcode: e.target.value })} /></div>}

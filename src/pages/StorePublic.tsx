@@ -134,27 +134,30 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   if (!store) return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Loja não encontrada.</div>;
   const {className:themeClass,style}=storeThemeStyle(store);
   const bgStyle=style as React.CSSProperties;
+  const layout=store.storefront_config?.layout || "grid";
+  const layoutCls=layout==="list"?{main:"gap-2 grid-cols-1 lg:grid-cols-2",card:"flex flex-row",img:"w-24 h-24 sm:w-28 sm:h-28"}:layout==="compact"?{main:"gap-2 grid-cols-3 md:grid-cols-4 lg:grid-cols-6",card:"flex flex-col",img:"aspect-square"}:{main:"gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",card:"flex flex-col",img:"aspect-square"};
 
   return (
     <div className={`min-h-screen bg-background text-foreground pb-24 ${themeClass}`} style={bgStyle}>
       <StorefrontHeader store={store} q={q} onSearch={setQ} categories={cats} category={cat} onCategory={setCat} count={count} onCart={()=>setOpen(true)} onTrack={()=>{setTrackingToken(localStorage.getItem(`last_order_${store.slug}`) || "");setTracking(true);}} />
       <section className="max-w-7xl mx-auto px-4 pt-6 flex flex-wrap justify-between items-center gap-3">
-        <div><h2 className="text-xl font-bold">{cat || store.storefront_config?.catalog_title || "Produtos e serviços"}</h2><p className="text-xs text-muted-foreground">{shown.length} itens</p></div>
+        <div><h2 className="text-xl font-bold">{cat || store.storefront_config?.catalog_title || "Produtos"}</h2><p className="text-xs text-muted-foreground">{shown.length} itens</p></div>
         <div className="flex flex-wrap gap-2">
           {brands.length>0 && <select aria-label="Filtrar por marca" className="h-10 px-3 rounded-md bg-background border border-input text-sm" value={brand} onChange={e=>setBrand(e.target.value)}><option value="">Todas as marcas</option>{brands.map(b=><option key={b}>{b}</option>)}</select>}
           <select aria-label="Ordenar catálogo" className="h-10 px-3 rounded-md bg-background border border-input text-sm" value={sort} onChange={e=>setSort(e.target.value)}><option value="name">Nome</option><option value="price-low">Menor preço</option><option value="price-high">Maior preço</option></select>
         </div>
       </section>
-      <main className="max-w-7xl mx-auto px-4 py-5 grid gap-4 grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+      <main className={`max-w-7xl mx-auto px-4 py-5 grid ${layoutCls.main}`}>
         {shown.map((p) => {
           const qty = cart[p.id] || 0;
           return (
-            <div key={p.id} className="rounded-lg border border-border overflow-hidden flex flex-col bg-card">
-              <div className="aspect-square bg-muted flex items-center justify-center cursor-pointer" onClick={() => setViewItem(p)}>
+            <div key={p.id} className={`rounded-lg border border-border overflow-hidden bg-card ${layoutCls.card}`}>
+              <div className={`bg-muted flex items-center justify-center cursor-pointer shrink-0 ${layoutCls.img}`} onClick={() => setViewItem(p)}>
                 {p.images?.[0] ? <img src={p.images[0]} alt={p.name} className="w-full h-full object-contain p-3" loading="lazy" /> : <Package className="h-10 w-10 text-muted-foreground" />}
               </div>
-              <div className="p-3 flex-1 flex flex-col gap-2">
+              <div className={`flex-1 flex flex-col gap-2 min-w-0 ${layout === "compact" ? "p-2" : "p-3"}`}>
                 <p className="text-sm font-medium leading-tight line-clamp-2">{p.name}</p>
+                {layout === "list" && p.sku && <p className="text-xs text-muted-foreground">SKU {p.sku}</p>}
                 {p.price != null && <p className="font-bold">{brl(Number(p.price))}<span className="text-xs font-normal text-muted-foreground"> /{p.unit}</span></p>}
                 {p.wholesale_price != null && <p className="text-xs" >{brl(Number(p.wholesale_price))} a partir de {p.wholesale_min_qty ?? 1}</p>}
                 {p.item_type !== "service" && Number(p.stock_qty) <= 0 && <p className="text-xs text-muted-foreground">Esgotado</p>}

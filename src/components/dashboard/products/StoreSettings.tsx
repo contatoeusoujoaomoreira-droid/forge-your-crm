@@ -13,6 +13,7 @@ import OrdersCenter from "../operations/OrdersCenter";
 import StorePromotions from "./StorePromotions";
 import { STORE_IMAGE_ACCEPT, STORE_IMAGE_SPECS, validateStoreImage } from "@/lib/storeAppearance";
 import { validTrackingConfig } from "@/lib/storeTracking";
+import StoreDevicePreview from "./StoreDevicePreview";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NOTIFY_EVENTS } from "../../../../supabase/functions/_shared/orderNotify";
 
@@ -94,7 +95,7 @@ export default function StoreSettings() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary" />Loja Virtual</h2>
-          <p className="text-sm text-muted-foreground">Seu catálogo online de produtos e serviços, com pagamento ou pedido pelo WhatsApp.</p>
+          <p className="text-sm text-muted-foreground">Seu catálogo online de produtos, com pagamento ou pedido pelo WhatsApp.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2"><Switch checked={s.is_published} onCheckedChange={(v) => setS({ ...s, is_published: v })} /><Label>{s.is_published ? "Publicada" : "Despublicada"}</Label></div>
@@ -144,9 +145,17 @@ export default function StoreSettings() {
         </div>
         <div><Label>Cor principal</Label><Input type="color" className="h-10 w-24 p-1" value={s.primary_color || "#84cc16"} onChange={(e) => setS({ ...s, primary_color: e.target.value })} /></div>
         <div><Label>Mensagem de boas-vindas</Label><Textarea rows={2} value={s.welcome_text || ""} onChange={(e) => setS({ ...s, welcome_text: e.target.value })} placeholder="Ex: Entregamos em toda a região em até 24h!" /></div></div>
+        <div className="md:col-span-2 border-t border-border pt-4 space-y-3"><Label>Modelo da loja</Label>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {[["grid","Vitrine","Fotos grandes em destaque, ideal para varejo."],["list","Atacado / Distribuidora","Lista compacta com SKU e quantidade rápida."],["compact","Catálogo Express","Cards menores, mais produtos por tela."]].map(([v,l,d]) => (
+              <button key={v} type="button" onClick={() => config("layout", v)} className={`text-left rounded-md border p-3 transition-colors ${(s.storefront_config?.layout || "grid") === v ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"}`}><p className="font-semibold text-sm">{l}</p><p className="text-xs text-muted-foreground">{d}</p></button>
+            ))}
+          </div>
+          {s.id && <StoreDevicePreview url={url} />}
+        </div>
         </div></TabsContent>
         <TabsContent value="conteudo"><div className="py-4 grid gap-4 md:grid-cols-2">
-          {[["announcement","Faixa de aviso"],["catalog_title","Título do catálogo"],["delivery_text","Informação de entrega"],["support_text","Informação de atendimento"],["service_text","Informação sobre produtos e serviços"],["contact_email","E-mail de atendimento"]].map(([k,l])=><div key={k}><Label>{l}</Label><Input value={s.storefront_config?.[k] || ""} onChange={e=>config(k,e.target.value)} maxLength={200} /></div>)}
+          {[["announcement","Faixa de aviso"],["catalog_title","Título do catálogo"],["delivery_text","Informação de entrega"],["support_text","Informação de atendimento"],["service_text","Informação sobre os produtos"],["contact_email","E-mail de atendimento"]].map(([k,l])=><div key={k}><Label>{l}</Label><Input value={s.storefront_config?.[k] || ""} onChange={e=>config(k,e.target.value)} maxLength={200} /></div>)}
           <div><Label>Sobre a empresa</Label><Textarea value={s.storefront_config?.about || ""} onChange={e=>config("about",e.target.value)} maxLength={2000} /></div>
           <div><Label>Políticas de entrega, troca e atendimento</Label><Textarea value={s.storefront_config?.policies || ""} onChange={e=>config("policies",e.target.value)} maxLength={4000} /></div>
         </div></TabsContent>
@@ -190,7 +199,6 @@ export default function StoreSettings() {
         <TabsContent value="mensagens"><Card className="p-4 space-y-4">
           <p className="text-sm text-muted-foreground">O WhatsApp conectado da loja envia estas mensagens ao cliente automaticamente. Ligue só as que quiser. Use {"{nome}"}, {"{pedido}"} e {"{total}"} no texto.</p>
           {(() => { const n = s.storefront_config?.notifications || {}; const set = (k: string, v: any) => config("notifications", { ...n, [k]: { ...(n[k] || {}), ...v } }); return <>
-            <div className="flex items-center justify-between gap-2 rounded-md border border-border p-3"><div><Label>Enviar acesso de cursos e serviços</Label><p className="text-[11px] text-muted-foreground">Link da área de membros após o pagamento, no seu domínio.</p></div><Switch checked={n.member_access?.enabled !== false} onCheckedChange={v => set("member_access", { enabled: v })} /></div>
             {Object.entries(NOTIFY_EVENTS).map(([k, d]) => <div key={k} className="space-y-2 rounded-md border border-border p-3">
               <div className="flex items-center justify-between gap-2"><Label>{d.label}</Label><Switch checked={!!n[k]?.enabled} onCheckedChange={v => set(k, { enabled: v })} /></div>
               {n[k]?.enabled && <Textarea rows={2} maxLength={1000} value={n[k]?.text ?? d.text} onChange={e => set(k, { text: e.target.value })} />}

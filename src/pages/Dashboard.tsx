@@ -21,7 +21,6 @@ import StoreCustomers from "@/components/dashboard/StoreCustomers";
 import Analytics from "@/components/dashboard/DashboardAnalytics";
 
 import ProductsPage from "@/components/dashboard/products/ProductsPage";
-import MembersAdmin from "@/components/dashboard/products/MembersAdmin";
 import StoreSettings from "@/components/dashboard/products/StoreSettings";
 import SettingsPage from "@/components/dashboard/SettingsPage";
 import SuperAdminPanel from "@/components/dashboard/SuperAdminPanel";
@@ -45,7 +44,6 @@ const allTabs = [
   { id: "orders", label: "Pedidos", icon: ClipboardList, group: "ops" },
   { id: "pos", label: "PDV Balcão", icon: ShoppingCart, group: "ops" },
   { id: "store", label: "Ajustes da Loja", icon: ShoppingCart, group: "sales" },
-  { id: "members", label: "Área de Membros", icon: GraduationCap, group: "sales" },
   { id: "automation", label: "Robôs IA & Campanhas", icon: Zap, group: "tools" },
   { id: "chat", label: "Inbox WhatsApp", icon: MessageCircle, group: "comms" },
   { id: "settings", label: "Minha Conta & Conexões", icon: Settings, group: "system" },
@@ -59,7 +57,7 @@ const pillars = [
   { id: "painel", label: "Painel", icon: BarChart3, tabs: ["analytics", "tracking"] },
   { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "automation"] },
   { id: "crm", label: "CRM & Clientes", icon: Users, tabs: ["crm", "clients", "import", "imported"] },
-  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "pos", "products", "stock", "members", "store"] },
+  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "pos", "products", "stock", "store"] },
   { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "admin"] },
 ] as const;
 
@@ -350,7 +348,6 @@ const Dashboard = () => {
             
             {viewTab === "products" && <ProductsPage />}
             {viewTab === "store" && <StoreSettings />}
-            {viewTab === "members" && <MembersAdmin />}
             {viewTab === "orders" && <OrdersCenter />}
             {viewTab === "stock" && <StockPage />}
             {viewTab === "pos" && <PosPage />}
