@@ -1,4 +1,10 @@
 # Evolução da loja e blueprint operacional
+## Migração econômica das automações
+- [x] Conectar Inngest para esperar fora do Cloud.
+- [ ] Substituir a recuperação fixa por evento de carrinho com prazo configurável (padrão de 5 minutos), cancelamento e envio isolado.
+- [ ] Acionar as outras rotinas por acontecimentos e horários específicos, sem o verificador global permanente.
+- [ ] Sincronizar, verificar eventos reais sem mensagens comerciais e remover o agendamento antigo somente após validar a substituição.
+
 - [x] Página inicial com seções ordenáveis/ocultáveis, seleções de produtos, categorias, marcas, fileiras e composição editorial compartilhada com as prévias.
 - [x] Mini banners por upload com destino e datas de campanha; destino nos banners principais.
 - [x] Galeria e ficha técnica, filtros por atributos, categorias hierárquicas, variações como SKUs independentes, kits prontos com estoque próprio e compre junto.
