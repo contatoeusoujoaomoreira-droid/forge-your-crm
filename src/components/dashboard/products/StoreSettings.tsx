@@ -13,6 +13,7 @@ import OrdersCenter from "../operations/OrdersCenter";
 import StorePromotions from "./StorePromotions";
 import { STORE_IMAGE_ACCEPT, STORE_IMAGE_SPECS, validateStoreImage } from "@/lib/storeAppearance";
 import { validTrackingConfig } from "@/lib/storeTracking";
+import StoreContentEditor from "./StoreContentEditor";
 import StoreThemesGallery from "./StoreThemesGallery";
 import StoreThemePreview from "@/components/store/StoreThemePreview";
 import { updateStoreConfig } from "@/lib/storeThemes";
@@ -36,7 +37,7 @@ export default function StoreSettings() {
   };
 
   const [uploading, setUploading] = useState<string | null>(null);
-  const uploadImg = async (field: "logo_url" | "banner_url" | "mobile_banner", file?: File) => {
+  const uploadImg = async (field: "logo_url" | "banner_url" | "mobile_banner" | "extra_banner", file?: File) => {
     if (!user || !file) return;
     const invalid=validateStoreImage(file);
     if (invalid) {toast.error(invalid);return;}
@@ -46,7 +47,7 @@ export default function StoreSettings() {
     setUploading(null);
     if (error) { toast.error("Falha ao enviar: " + error.message); return; }
     const { data } = supabase.storage.from("chat-media").getPublicUrl(path);
-    setS((x: any) => field === "mobile_banner" ? ({...x,storefront_config:{...x.storefront_config,mobile_banner:data.publicUrl}}) : ({ ...x, [field]: data.publicUrl }));
+    setS((x: any) => field === "extra_banner" ? updateStoreConfig(x,"banners",[...(x.storefront_config?.banners || []),data.publicUrl]) : field === "mobile_banner" ? ({...x,storefront_config:{...x.storefront_config,mobile_banner:data.publicUrl}}) : ({ ...x, [field]: data.publicUrl }));
     toast.success("Imagem enviada! Clique em Salvar loja.");
   };
   const imageValue = (field:string) => field === "mobile_banner" ? s.storefront_config?.mobile_banner : s[field];
@@ -123,7 +124,8 @@ export default function StoreSettings() {
           <TabsTrigger value="geral">Geral</TabsTrigger>
           <TabsTrigger value="temas">Temas</TabsTrigger>
           <TabsTrigger value="visual">Aparência</TabsTrigger>
-          <TabsTrigger value="conteudo">Conteúdo da loja</TabsTrigger>
+          <TabsTrigger value="conteudo">Cabeçalho e conteúdo</TabsTrigger>
+          <TabsTrigger value="rodape">Rodapé</TabsTrigger>
           <TabsTrigger value="pagamento">Pagamento e entrega</TabsTrigger>
           <TabsTrigger value="promocoes">Cupons, promoções e frete</TabsTrigger>
           <TabsTrigger value="anuncios">Anúncios e Feed</TabsTrigger>
@@ -175,11 +177,8 @@ export default function StoreSettings() {
           <StoreThemePreview store={s} products={previewProducts} />
         </div>
         </div></TabsContent>
-        <TabsContent value="conteudo"><div className="py-4 grid gap-4 md:grid-cols-2">
-          {[["announcement","Faixa de aviso"],["catalog_title","Título do catálogo"],["delivery_text","Informação de entrega"],["support_text","Informação de atendimento"],["service_text","Informação sobre os produtos"],["contact_email","E-mail de atendimento"]].map(([k,l])=><div key={k}><Label>{l}</Label><Input value={s.storefront_config?.[k] || ""} onChange={e=>config(k,e.target.value)} maxLength={200} /></div>)}
-          <div><Label>Sobre a empresa</Label><Textarea value={s.storefront_config?.about || ""} onChange={e=>config("about",e.target.value)} maxLength={2000} /></div>
-          <div><Label>Políticas de entrega, troca e atendimento</Label><Textarea value={s.storefront_config?.policies || ""} onChange={e=>config("policies",e.target.value)} maxLength={4000} /></div>
-        </div></TabsContent>
+        <TabsContent value="conteudo"><StoreContentEditor store={s} onConfig={config} section="header" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
+        <TabsContent value="rodape"><StoreContentEditor store={s} onConfig={config} section="footer" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
         <TabsContent value="pagamento"><Card className="p-4 space-y-4">
         <div className="grid grid-cols-2 gap-2">
           <div><Label>Pedido mínimo (R$)</Label><Input type="number" min={0} value={s.min_order ?? 0} onChange={(e) => setS({ ...s, min_order: Math.max(0, Number(e.target.value) || 0) })} /></div>

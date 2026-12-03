@@ -1,4 +1,6 @@
 # Solicitação atual
+- [x] Personalização profissional da loja: cabeçalho, cores por seção, banners adicionais, benefícios e rodapé configurável; salvamento, reabertura, prévia e loja pública validados, configuração original restaurada.
+- Próxima frente proposta (fora desta entrega): organizar pedidos e alertas sonoros conforme blueprint.
 - [x] Criar galeria com 30 temas próprios em 23 segmentos, demonstração com produtos reais e aplicação segura.
 - [x] Ampliar personalização de cabeçalho, fotos, colunas, banners, benefícios e categorias; registrar pesquisa e oportunidades em docs/temas-e-evolucao-da-loja.md.
 - [x] Validar seleção, personalização, salvamento/reabertura, loja pública e carrinho na conta conectada; aparência original restaurada, 13 testes aprovados.

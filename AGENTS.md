@@ -15,3 +15,5 @@
 - Member-area access is granted server-side only after confirmed payment (shared members helper) and read through the token-checked members function, so lessons never leak to unpaid visitors.
 
 - Store coupons live in private store_coupons (redeemed atomically server-side); promo and shipping rules live in storefront_config and share supabase/functions/_shared/storePricing.ts between cart and server, so displayed and charged totals match.
+
+- Storefront footer and content controls share validated appearance tokens and the same renderer in previews and the public store; visibility and policy edits must not change checkout or business settings.

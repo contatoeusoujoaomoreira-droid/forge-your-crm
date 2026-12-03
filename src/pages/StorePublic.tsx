@@ -1,3 +1,4 @@
+import StorefrontFooter from "@/components/store/StorefrontFooter";
 import { quote, shippingOptions } from "../../supabase/functions/_shared/storePricing";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -154,7 +155,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
         {shown.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">Nenhum produto encontrado.</p>}
       </main>
 
-      <footer className="border-t border-border bg-secondary/30 mt-8"><div className="max-w-7xl mx-auto px-4 py-8 grid gap-6 md:grid-cols-3 text-sm"><div><h2 className="font-bold mb-2">{store.store_name}</h2><p className="text-muted-foreground whitespace-pre-line">{store.storefront_config?.about || store.welcome_text}</p></div><div><h3 className="font-semibold mb-2">Atendimento</h3><p>{store.opening_hours}</p><p>{store.storefront_config?.contact_email}</p><Button asChild variant="link" className="px-0"><a href={`https://wa.me/${store.whatsapp}`} target="_blank" rel="noreferrer">Falar no WhatsApp</a></Button><Button variant="link" onClick={()=>setTracking(true)}>Acompanhar pedido</Button></div><div><h3 className="font-semibold mb-2">Informações da loja</h3><p className="whitespace-pre-line text-muted-foreground">{store.storefront_config?.policies || ""}</p>{store.infinitepay_enabled && <p className="mt-3 font-medium">Pix e cartão • InfinitePay</p>}</div></div></footer>
+<StorefrontFooter store={store} onTrack={()=>{setTrackingToken(localStorage.getItem(`last_order_${store.slug}`)||"");setTracking(true);}} />
       {thanks && <ThankYou token={thanks} products={products} themeClass={themeClass} themeStyle={bgStyle} onClose={()=>{setThanks("");search.delete("obrigado");setSearch(search,{replace:true});}} onBuy={(p)=>{setThanks("");setViewItem(p);}} />}
       <OrderTracking open={tracking} onClose={()=>setTracking(false)} token={trackingToken || undefined} store={store} themeClass={themeClass} themeStyle={bgStyle} />
       {count > 0 && (

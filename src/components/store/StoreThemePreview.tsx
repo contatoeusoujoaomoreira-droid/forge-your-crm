@@ -1,3 +1,4 @@
+import StorefrontFooter from "@/components/store/StorefrontFooter";
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Monitor, Smartphone, Tablet, Package } from 'lucide-react';
@@ -32,7 +33,7 @@ function PreviewContent({store,products}:{store:any;products:any[]}) {
       {shown.map(p=><StoreProductCard key={p.id} product={p} config={store.storefront_config} qty={cart[p.id]||0} onView={()=>setDetail(p)} onQuantity={n=>setCart(c=>({...c,[p.id]:Math.max(0,Math.min(n,Number(p.stock_qty||0)))}))} />)}
       {!shown.length&&<div className="col-span-full py-12 text-center text-muted-foreground"><Package className="h-8 w-8 mx-auto mb-2" /><p>{products.length?'Nenhum produto encontrado':'Nenhum produto disponível para demonstração'}</p></div>}
     </main>
-    <footer className="border-t border-border px-4 py-8"><div className="max-w-7xl mx-auto grid gap-4 md:grid-cols-3"><div><h2 className="font-bold">{store.store_name}</h2><p className="text-sm text-muted-foreground whitespace-pre-line">{store.storefront_config?.about||store.welcome_text}</p></div><div><h3 className="font-semibold">Atendimento</h3><p className="text-sm">{store.opening_hours}</p><p className="text-sm">{store.storefront_config?.contact_email}</p></div><div><h3 className="font-semibold">Informações da loja</h3><p className="text-sm whitespace-pre-line">{store.storefront_config?.policies}</p></div></div></footer>
+<StorefrontFooter store={store} onTrack={()=>setBasket(false)} />
   </div>;
 }
 

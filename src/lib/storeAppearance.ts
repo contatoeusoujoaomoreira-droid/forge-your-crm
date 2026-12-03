@@ -1,3 +1,4 @@
+import { STORE_COLOR_FIELDS } from './storeContent';
 export const STORE_IMAGE_SPECS = {
   logo_url: { width: 400, height: 400, label: 'Logo' },
   banner_url: { width: 1920, height: 740, label: 'Banner principal' },
@@ -27,6 +28,7 @@ export function storeThemeStyle(store: any) {
   const paletteClass = paletteClasses[palette] || '';
   const tone = (custom ? lightColor(custom) : store.store_theme === 'light') ? 'light' : 'store-dark';
   return { className: `storefront ${tone} ${paletteClass} ${store.storefront_config?.font_style === 'serif' ? 'store-font-serif' : ''}`, style: {
+    ...Object.fromEntries(STORE_COLOR_FIELDS.filter(([key])=>/^#[0-9a-f]{6}$/i.test(store.storefront_config?.[key]||'')).map(([key,,token])=>[token,hsl(store.storefront_config[key])])),
     ...(color ? { '--primary': hsl(color), '--primary-foreground': lightColor(color) ? '0 0% 5%' : '0 0% 100%', '--ring': hsl(color) } : {}),
     ...(custom ? { '--background': hsl(custom) } : {}),
   } };

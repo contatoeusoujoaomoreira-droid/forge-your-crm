@@ -212,6 +212,13 @@
   .store-dark.store-palette-coral { --primary: 12 86% 65%; --primary-foreground: 0 0% 5%; }
   .store-dark.store-palette-gold { --primary: 42 73% 60%; --primary-foreground: 0 0% 5%; }
   .storefront { --ring: var(--primary); letter-spacing: 0; }
+  .storefront { color: hsl(var(--store-body-text, var(--foreground))); }
+  .store-header { background: hsl(var(--store-header-bg, var(--background))); color: hsl(var(--store-header-text, var(--foreground))); }
+  .store-brand { color: hsl(var(--store-brand-text, var(--store-header-text, var(--foreground)))); }
+  .store-announcement { background: hsl(var(--store-announcement-bg, var(--secondary))); color: hsl(var(--store-announcement-text, var(--secondary-foreground))); }
+  .store-navigation { background: hsl(var(--store-nav-bg, var(--primary))); color: hsl(var(--store-nav-text, var(--primary-foreground))); }
+  .store-navigation-minimal { background: hsl(var(--store-nav-bg, var(--secondary))); color: hsl(var(--store-nav-text, var(--secondary-foreground))); }
+  .store-footer { background: hsl(var(--store-footer-bg, var(--secondary))); color: hsl(var(--store-footer-text, var(--foreground))); }
   .storefront h1, .storefront h2, .storefront h3 { letter-spacing: 0; }
   .store-font-serif h1, .store-font-serif h2, .store-font-serif h3 { font-family: Georgia, 'Times New Roman', serif; }
   .text-gradient-lime {
