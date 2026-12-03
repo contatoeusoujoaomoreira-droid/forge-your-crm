@@ -20,12 +20,14 @@ export async function grantMemberAccess(admin: any, order: any, siteOrigin?: str
   if (ok) await admin.from('member_access').update({ sent_at: new Date().toISOString() }).in('id', fresh.map((r: any) => r.id));
 }
 
-export async function sendWhatsApp(admin: any, userId: string, rawPhone: string, text: string) {
-  const { data: cfg } = await admin.from('whatsapp_configs').select('base_url,api_token').eq('user_id', userId).eq('is_active', true).eq('api_type', 'omniconect').order('updated_at', { ascending: false }).limit(1).maybeSingle();
+export async function sendWhatsApp(admin: any, userId: string, rawPhone: string, text: string,connectionId?:string) {
+  let query=admin.from('whatsapp_configs').select('base_url,api_token').eq('user_id', userId).eq('is_active', true).eq('api_type', 'omniconect');
+  if(connectionId)query=query.eq('id',connectionId);
+  const { data: cfg } = await query.order('updated_at', { ascending: false }).limit(1).maybeSingle();
   if (!cfg?.base_url || !cfg?.api_token) return false;
   let phone = String(rawPhone).replace(/\D/g, '');
   if (phone.length <= 11) phone = `55${phone}`;
-  const resp = await fetch(`${String(cfg.base_url).replace(/\/$/, '')}/send/text`, { method: 'POST', headers: { 'Content-Type': 'application/json', token: cfg.api_token }, body: JSON.stringify({ number: phone, text }) });
+  const resp = await fetch(`${String(cfg.base_url).replace(/\/$/, '')}/send/text`, { method: 'POST',redirect:'error',signal:AbortSignal.timeout(15000), headers: { 'Content-Type': 'application/json', token: cfg.api_token }, body: JSON.stringify({ number: phone, text }) });
   await resp.text();
   return resp.ok;
 }

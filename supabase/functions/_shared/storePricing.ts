@@ -22,6 +22,11 @@ export function shippingOptions(config: StorePricingConfig | null | undefined, d
   return opts;
 }
 
+export function validateShippingChoice(options:ReturnType<typeof shippingOptions>,method:string|undefined,address:string|undefined) {
+  const option=options.find(o=>o.id===(method||options[0]?.id));
+  if(!option||(option.needsAddress&&!address?.trim()))throw new Error('Confirme a forma de entrega e informe o endereço completo.');
+  return option;
+}
 export function quote(i: QuoteInput) {
   const p = i.config?.promo;
   const promo = p?.enabled && Number(p.min_qty) > 0 && i.physicalQty >= Number(p.min_qty)
@@ -39,7 +44,7 @@ export function quote(i: QuoteInput) {
   let fee = 0;
   if (i.physicalSubtotal > 0) {
     const opt = shippingOptions(i.config, i.deliveryFee).find(o => o.id === (i.method || 'delivery'));
-    if (opt && (!opt.needsAddress || i.hasAddress)) fee = opt.fee;
+    if (opt) fee = opt.fee;
     const free = Number(i.config?.shipping?.free_above || 0);
     if (free > 0 && afterDiscount >= free) fee = 0;
   }

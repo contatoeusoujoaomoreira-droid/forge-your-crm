@@ -162,6 +162,34 @@
       "when": 1796131675184,
       "tag": "0022_secure_stock_inventory_audit",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796259113269,
+      "tag": "0023_store_cash_sessions_and_cost_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796259560778,
+      "tag": "0024_store_recovery_and_cash_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796259932758,
+      "tag": "0025_store_automation_execution_lease",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796260545637,
+      "tag": "0026_store_cart_terminal_states",
+      "breakpoints": true
     }
   ]
 }

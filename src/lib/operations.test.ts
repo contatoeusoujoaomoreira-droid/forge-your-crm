@@ -1,0 +1,22 @@
+import {describe,it,expect} from 'vitest';
+import {waitTone,nextOrderStatus,rfmSegment,expectedCash,financialResult,acceptanceWait} from './operations';
+import {safeStoreLink,campaignActive,sectionProducts} from './storeSections';
+describe('regras do blueprint',()=>{
+ it('tempo verde abaixo de 10 minutos',()=>expect(waitTone(9)).toBe('normal'));
+ it('tempo amarelo de 10 a 25 minutos',()=>{expect(waitTone(10)).toBe('warning');expect(waitTone(25)).toBe('warning');});
+ it('tempo urgente acima de 25 minutos',()=>expect(waitTone(26)).toBe('urgent'));
+ it('espera usa a primeira aceitação e não uma atualização tardia',()=>{expect(acceptanceWait({created_at:'2026-12-03T00:00:00Z',updated_at:'2026-12-04T00:00:00Z',status_history:[{to:'em separação',at:'2026-12-03T00:12:00Z'}]})).toBe(12);expect(acceptanceWait({status_history:[]})).toBeNull();});
+ it('pedido entregue não avança',()=>expect(nextOrderStatus('entregue')).toBeNull());
+ it('retirada não entra em transporte',()=>expect(nextOrderStatus('em separação',true)).toBe('pronto para retirada'));
+ it('campeões gastam acima de 500 e compraram há menos de 15 dias',()=>{expect(rfmSegment(14,2,501)).toBe('champions');expect(rfmSegment(15,2,501)).not.toBe('champions');expect(rfmSegment(14,2,500)).not.toBe('champions');});
+ it('fiéis compram várias vezes em menos de 30 dias',()=>expect(rfmSegment(29,2,100)).toBe('loyal'));
+ it('risco após 45 dias com várias compras',()=>{expect(rfmSegment(46,2,100)).toBe('risk');expect(rfmSegment(45,2,100)).not.toBe('risk');});
+ it('inatividade acima de 90 dias',()=>{expect(rfmSegment(91,1,100)).toBe('inactive');expect(rfmSegment(90,1,100)).not.toBe('inactive');});
+ it('saldo do exemplo 150 + 1240 - 180 = 1210',()=>expect(expectedCash(150,[{total:1240,payment_status:'pago',payment_method:'dinheiro'}],[{kind:'withdrawal',amount:180}])).toBe(1210));
+ it('Pix e cancelamentos não entram no caixa físico',()=>expect(expectedCash(150,[{total:100,payment_status:'pago',payment_method:'pix'},{total:100,payment_status:'pago',payment_method:'dinheiro',status:'cancelado'}],[])).toBe(150));
+ it('resultado líquido usa custos e despesas sem contar sangria como despesa',()=>expect(financialResult([{total:47750,payment_status:'pago',items:[{qty:1,cost_price:18200}]}],[{kind:'operating',amount:5400},{kind:'fixed',amount:8200},{kind:'withdrawal',amount:500}]).net).toBe(15950));
+ it('avisa custos históricos ausentes',()=>expect(financialResult([{total:10,payment_status:'pago',items:[{qty:1}]}],[]).missing).toBe(1));
+ it('destino não executa scripts',()=>{expect(safeStoreLink('javascript:alert(1)')).toBeUndefined();expect(safeStoreLink('//evil.com')).toBeUndefined();expect(safeStoreLink('/loja/teste')).toBe('/loja/teste');});
+ it('campanha só dentro das datas',()=>{expect(campaignActive({starts_at:'2026-12-04'},Date.parse('2026-12-03'))).toBe(false);expect(campaignActive({ends_at:'2026-12-02'},Date.parse('2026-12-03'))).toBe(false);});
+ it('vitrine respeita produtos selecionados',()=>expect(sectionProducts({id:'x',type:'products',title:'x',enabled:true,product_ids:['b']},[{id:'a'},{id:'b'}])).toEqual([{id:'b'}]));
+});

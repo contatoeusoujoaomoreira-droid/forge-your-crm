@@ -265,7 +265,7 @@ Deno.serve(async (req) => {
       await admin.from('chat_clients').update({ last_outbound_at: new Date().toISOString() }).eq('id', clientRow.id);
       try {
         await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/cron-worker`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json',Authorization:`Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||''}` },
           body: JSON.stringify({ event: 'handoff_human', user_id: userId, payload: { name: clientRow.name || phone } }),
         });
       } catch {}

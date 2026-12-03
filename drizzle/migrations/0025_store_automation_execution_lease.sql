@@ -1,0 +1,5 @@
+CREATE TABLE public.store_automation_locks(user_id uuid PRIMARY KEY,locked_until timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.store_automation_locks TO service_role;
+ALTER TABLE public.store_automation_locks ENABLE ROW LEVEL SECURITY;
+CREATE OR REPLACE FUNCTION public.claim_store_automation(p_user uuid) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE claimed uuid; BEGIN INSERT INTO public.store_automation_locks(user_id,locked_until) VALUES(p_user,now()+interval '5 minutes') ON CONFLICT(user_id) DO UPDATE SET locked_until=excluded.locked_until WHERE store_automation_locks.locked_until<now() RETURNING user_id INTO claimed;RETURN claimed IS NOT NULL; END $$;
+REVOKE ALL ON FUNCTION public.claim_store_automation(uuid) FROM public,anon,authenticated;GRANT EXECUTE ON FUNCTION public.claim_store_automation(uuid) TO service_role;

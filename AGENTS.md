@@ -17,3 +17,9 @@
 - Store coupons live in private store_coupons (redeemed atomically server-side); promo and shipping rules live in storefront_config and share supabase/functions/_shared/storePricing.ts between cart and server, so displayed and charged totals match.
 
 - Storefront footer and content controls share validated appearance tokens and the same renderer in previews and the public store; visibility and policy edits must not change checkout or business settings.
+- Store home sections share one renderer in device previews and the public storefront; theme defaults must not replace merchant-authored sections.
+- Product variants are independent catalog SKUs grouped by metadata, and ready-made kits use their own inventory; recommendations never override server-resolved prices or reserve stock twice.
+- Cash sessions close through an owner-scoped serialized RPC; order inserts snapshot catalog costs, while public receipts strip internal costs and cash-session identifiers.
+- Commercial automations require recorded consent, per-store enablement, send windows and daily caps; tenant execution leases and atomic message claims prevent overlapping sends, and uncertain deliveries require review rather than blind retries.
+- HTTP schedules use managed cron authentication, internal function calls carry server credentials, and authenticated browser calls may only run tenant-scoped team alert tests.
+- Financial and RFM calculations page through the owner ledger with stable ordering instead of silently treating a capped first page as the complete history.

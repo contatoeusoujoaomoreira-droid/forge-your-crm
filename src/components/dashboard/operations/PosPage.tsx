@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,9 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Minus, Plus, Trash2, Search, Target, Printer, MessageCircle } from "lucide-react";
 import { posTotal, change, goalProgress } from "@/lib/pos";
+import CashFinance from './CashFinance';
+import {printReceipt} from '@/lib/store';
+import {isCustomerOrder,phoneKey} from '../StoreCustomers';
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const METHODS = [["dinheiro", "Dinheiro"], ["pix", "Pix"], ["debito", "Cartão débito"], ["credito", "Cartão crédito"]] as const;
@@ -27,6 +30,14 @@ export default function PosPage() {
   const [store, setStore] = useState<any>(null);
   const [sold, setSold] = useState(0);
   const [goalInput, setGoalInput] = useState("");
+  const [mode,setMode]=useState('sale');
+  const [paper,setPaper]=useState<'58'|'80'>('80');
+  const [autoPrint,setAutoPrint]=useState(false);
+  const [customerInfo,setCustomerInfo]=useState<{orders:number;points:number}|null>(null);
+  const searchRef=useRef<HTMLInputElement>(null);
+  const finishRef=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='F2'){e.preventDefault();searchRef.current?.focus();}if(e.key==='F4'){e.preventDefault();finishRef.current?.click();}if(e.key==='Escape'&&cart.length&&confirm('Limpar os itens desta venda?'))setCart([]);};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);},[cart.length]);
+  useEffect(()=>{setCustomerInfo(null);if(!user||phoneKey(phone).length<10)return;let live=true;const timer=setTimeout(async()=>{const {data,error}=await supabase.from('store_orders').select('customer_name,customer_phone,total,status,payment_status,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(2000);if(!live||error)return;const matched=(data||[]).filter(o=>phoneKey(o.customer_phone)===phoneKey(phone)&&isCustomerOrder(o));if(matched.length){setCustomer(matched[0].customer_name);setCustomerInfo({orders:matched.length,points:Math.floor(matched.reduce((s,o)=>s+Number(o.total),0))});}},400);return()=>{live=false;clearTimeout(timer);};},[phone,user?.id]);
 
   const load = async () => {
     if (!user) return;
@@ -68,6 +79,7 @@ export default function PosPage() {
   const troco = method === "dinheiro" && paid ? change(total, Number(paid.replace(",", "."))) : null;
 
   const finish = async () => {
+    if (saving)return;
     if (!user || cart.length === 0) return toast.error("Adicione produtos ao caixa");
     if (method === "dinheiro" && paid && troco === null) return toast.error("Valor recebido menor que o total");
     setSaving(true);
@@ -81,6 +93,7 @@ export default function PosPage() {
     setSaving(false);
     if (error) return toast.error(error.message.includes("Estoque") ? "Estoque insuficiente para algum item" : error.message);
     setReceipt({ ...data, paid: Number(paid.replace(",", ".")) || null, troco });
+    if(autoPrint&&data)printReceipt({...data,paid:Number(paid.replace(',','.'))||null,troco} as any,store?.store_name,paper,true);
     setCart([]); setDiscount(""); setPaid(""); setCustomer(""); setPhone("");
     toast.success(`Venda ${order_no} registrada e estoque atualizado`);
     load();
@@ -104,6 +117,8 @@ export default function PosPage() {
 
   return (
     <div className="space-y-4 max-w-6xl">
+      <div className="flex gap-2"><Button variant={mode==='sale'?'default':'outline'} onClick={()=>setMode('sale')}>Venda balcão</Button><Button variant={mode==='finance'?'default':'outline'} onClick={()=>setMode('finance')}>Caixa e DRE</Button></div>
+      {mode==='finance'?<CashFinance/>:<>
       <Card className="p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex items-center gap-2"><Target className="h-5 w-5 text-primary" /><div><p className="font-semibold">Meta do mês</p>
@@ -117,7 +132,7 @@ export default function PosPage() {
         <Card className="p-4 space-y-3">
           <h2 className="text-xl font-bold">PDV Balcão</h2>
           <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input autoFocus className="pl-9" placeholder="Buscar por nome, SKU ou bipar código de barras + Enter" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter()} /></div>
+            <Input ref={searchRef} autoFocus className="pl-9" placeholder="Buscar por nome, SKU ou bipar código de barras + Enter" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter()} /></div>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {found.map((p) => (
               <button key={p.id} onClick={() => add(p)} className="text-left rounded-md border border-border p-3 hover:border-primary transition-colors">
@@ -147,12 +162,14 @@ export default function PosPage() {
             <div><Label>Cliente (opcional)</Label><Input value={customer} onChange={(e) => setCustomer(e.target.value)} /></div>
             <div><Label>WhatsApp (opcional)</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
           </div>
+          {customerInfo&&<p className="text-xs text-primary">Cliente encontrado · {customerInfo.orders} compra(s) · {customerInfo.points} pontos</p>}
           <div><Label>Desconto (R$)</Label><Input value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0" /></div>
           <div className="grid grid-cols-2 gap-2">{METHODS.map(([v, l]) => <Button key={v} type="button" variant={method === v ? "default" : "outline"} onClick={() => setMethod(v)}>{l}</Button>)}</div>
           {method === "dinheiro" && <div><Label>Valor recebido</Label><Input value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="Ex.: 100" />
             {paid && <p className={`text-sm mt-1 ${troco === null ? "text-destructive" : ""}`}>{troco === null ? "Valor menor que o total" : `Troco: ${brl(troco)}`}</p>}</div>}
           <div className="flex justify-between text-lg font-bold border-t border-border pt-2"><span>Total</span><span>{brl(total)}</span></div>
-          <Button className="w-full" size="lg" disabled={saving || cart.length === 0} onClick={finish}>{saving ? "Registrando..." : "Finalizar venda"}</Button>
+          <div className="flex flex-wrap items-center gap-3"><select aria-label="Largura do recibo térmico" value={paper} onChange={e=>setPaper(e.target.value as '58'|'80')} className="h-9 border border-input rounded-md bg-background px-2 text-sm"><option value="58">58 mm</option><option value="80">80 mm</option></select><label className="text-xs flex gap-2 items-center"><input type="checkbox" checked={autoPrint} onChange={e=>setAutoPrint(e.target.checked)}/>Imprimir ao finalizar</label></div>
+          <Button ref={finishRef} className="w-full" size="lg" disabled={saving || cart.length === 0} onClick={finish}>{saving ? "Registrando..." : "Finalizar venda"}</Button>
         </Card>
       </div>
 
@@ -160,12 +177,13 @@ export default function PosPage() {
         <Card className="p-4 space-y-3 max-w-md">
           <pre className="whitespace-pre-wrap text-sm">{receiptText(receipt).replace(/\*/g, "")}</pre>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => { const w = window.open("", "_blank"); if (w) { w.document.write(`<pre style="font-family:monospace">${receiptText(receipt).replace(/\*/g, "").replace(/</g, "&lt;")}</pre>`); w.print(); } }}><Printer className="h-4 w-4 mr-1" />Imprimir</Button>
+            <Button variant="outline" onClick={()=>printReceipt(receipt,store?.store_name,paper,true)}><Printer className="h-4 w-4 mr-1" />Imprimir</Button>
             {receipt.customer_phone && <Button variant="outline" asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/${receipt.customer_phone.length <= 11 ? "55" + receipt.customer_phone : receipt.customer_phone}?text=${encodeURIComponent(receiptText(receipt))}`}><MessageCircle className="h-4 w-4 mr-1" />Enviar no WhatsApp</a></Button>}
             <Button variant="ghost" onClick={() => setReceipt(null)}>Fechar</Button>
           </div>
         </Card>
       )}
+      </>}
     </div>
   );
 }

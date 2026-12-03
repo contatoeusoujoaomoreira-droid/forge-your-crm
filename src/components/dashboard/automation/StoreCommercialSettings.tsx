@@ -1,0 +1,7 @@
+import {useEffect,useState} from 'react';
+import {useAuth} from '@/contexts/AuthContext';
+import {supabase} from '@/integrations/supabase/client';
+import {Button} from '@/components/ui/button';
+import StoreRecoveryPanel from '../products/StoreRecoveryPanel';
+import {toast} from 'sonner';
+export default function StoreCommercialSettings(){const {user}=useAuth();const [store,setStore]=useState<any>(null);const [saving,setSaving]=useState(false);useEffect(()=>{if(user)void supabase.from('store_settings').select('*').eq('user_id',user.id).maybeSingle().then(({data})=>setStore(data));},[user?.id]);if(!store)return <p className="text-sm text-muted-foreground">Salve sua loja em Omni Vendas para configurar a recuperação.</p>;const save=async()=>{if(!user)return;setSaving(true);const {data:fresh}=await supabase.from('store_settings').select('storefront_config').eq('user_id',user.id).single();const cfg={...((fresh?.storefront_config as any)||{}),commercial:store.storefront_config?.commercial||{}};const {error}=await supabase.from('store_settings').update({storefront_config:cfg}).eq('user_id',user.id);setSaving(false);if(error)toast.error('Não foi possível salvar.');else toast.success('Automações salvas');};return <><div className="flex justify-end"><Button disabled={saving} onClick={save}>{saving?'Salvando…':'Salvar automações'}</Button></div><StoreRecoveryPanel store={store} onConfig={(k,v)=>setStore((s:any)=>({...s,storefront_config:{...s.storefront_config,[k]:v}}))}/></>;}

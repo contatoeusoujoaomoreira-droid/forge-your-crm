@@ -14,6 +14,8 @@ import StorePromotions from "./StorePromotions";
 import { STORE_IMAGE_ACCEPT, STORE_IMAGE_SPECS, validateStoreImage } from "@/lib/storeAppearance";
 import { validTrackingConfig } from "@/lib/storeTracking";
 import StoreContentEditor from "./StoreContentEditor";
+import StoreHomeEditor from "./StoreHomeEditor";
+import StoreRecoveryPanel from './StoreRecoveryPanel';
 import StoreThemesGallery from "./StoreThemesGallery";
 import StoreThemePreview from "@/components/store/StoreThemePreview";
 import { updateStoreConfig } from "@/lib/storeThemes";
@@ -69,7 +71,7 @@ export default function StoreSettings() {
     supabase.from("store_settings").select("*").eq("user_id", user.id).maybeSingle().then(({ data }) => {
       setS(data || { store_name: "Minha Loja", slug: `loja-${user.id.slice(0, 6)}`, whatsapp: "", logo_url: "", primary_color: "#84cc16", welcome_text: "", is_published: false });
     });
-    supabase.from("products_services").select("id,name,description,category,unit,price,wholesale_price,wholesale_min_qty,stock_qty,images,sku").eq("user_id",user.id).eq("is_active",true).eq("show_in_catalog",true).order("name").then(({data,error})=>{
+    supabase.from("products_services").select("id,name,description,category,unit,price,wholesale_price,wholesale_min_qty,stock_qty,images,sku,brand,metadata").eq("user_id",user.id).eq("is_active",true).eq("show_in_catalog",true).eq("item_type","product").order("name").then(({data,error})=>{
       if(error)toast.error("Não foi possível carregar os produtos da demonstração.");
       setPreviewProducts(data||[]);
     });
@@ -125,11 +127,13 @@ export default function StoreSettings() {
           <TabsTrigger value="temas">Temas</TabsTrigger>
           <TabsTrigger value="visual">Aparência</TabsTrigger>
           <TabsTrigger value="conteudo">Cabeçalho e conteúdo</TabsTrigger>
+          <TabsTrigger value="inicio">Página inicial</TabsTrigger>
           <TabsTrigger value="rodape">Rodapé</TabsTrigger>
           <TabsTrigger value="pagamento">Pagamento e entrega</TabsTrigger>
           <TabsTrigger value="promocoes">Cupons, promoções e frete</TabsTrigger>
           <TabsTrigger value="anuncios">Anúncios e Feed</TabsTrigger>
           <TabsTrigger value="mensagens">Mensagens WhatsApp</TabsTrigger>
+          <TabsTrigger value="recuperacao">Recuperação e clientes</TabsTrigger>
           <TabsTrigger value="dominio"><Globe className="h-4 w-4 mr-1" />Domínio</TabsTrigger>
           {s.id && <TabsTrigger value="pedidos">Pedidos</TabsTrigger>}
         </TabsList>
@@ -178,6 +182,7 @@ export default function StoreSettings() {
         </div>
         </div></TabsContent>
         <TabsContent value="conteudo"><StoreContentEditor store={s} onConfig={config} section="header" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
+        <TabsContent value="inicio"><StoreHomeEditor store={s} products={previewProducts} onConfig={config}/><StoreThemePreview store={s} products={previewProducts}/></TabsContent>
         <TabsContent value="rodape"><StoreContentEditor store={s} onConfig={config} section="footer" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
         <TabsContent value="pagamento"><Card className="p-4 space-y-4">
         <div className="grid grid-cols-2 gap-2">
@@ -232,6 +237,7 @@ export default function StoreSettings() {
         </div></Card></TabsContent>
         {s.id && <TabsContent value="pedidos"><OrdersCenter /></TabsContent>}
         <TabsContent value="promocoes"><StorePromotions config={s.storefront_config} setConfig={config} /></TabsContent>
+        <TabsContent value="recuperacao"><StoreRecoveryPanel store={s} onConfig={config}/></TabsContent>
       </Tabs>
     </div>
   );

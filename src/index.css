@@ -27,6 +27,7 @@
 
     --destructive: 0 62.8% 50%;
     --destructive-foreground: 0 0% 98%;
+    --warning: 43 96% 56%;
 
     --border: 0 0% 12%;
     --input: 0 0% 12%;
@@ -198,6 +199,7 @@
 }
 
 @layer utilities {
+  .text-warning { color: hsl(var(--warning)); }
   .store-palette-leaf { --primary: 148 58% 30%; --primary-foreground: 0 0% 100%; }
   .store-palette-ocean { --primary: 210 80% 42%; --primary-foreground: 0 0% 100%; }
   .store-palette-teal { --primary: 178 70% 29%; --primary-foreground: 0 0% 100%; }

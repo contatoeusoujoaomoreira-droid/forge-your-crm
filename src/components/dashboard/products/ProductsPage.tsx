@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { STORE_IMAGE_ACCEPT, validateStoreImage } from "@/lib/storeAppearance";
 import { toast } from "sonner";
 import CatalogImporter from "./CatalogImporter";
+import ProductOptionsEditor from './ProductOptionsEditor';
 import { Plus, Upload, FileCode, Download, Pencil, Trash2, Package, AlertTriangle, Search, Webhook, History, Link2, Copy } from "lucide-react";
 
 export type Product = {
@@ -35,6 +36,7 @@ export type Product = {
   show_in_catalog: boolean;
   item_type?: string;
   delivery_type?: string;
+  metadata?: any;
 };
 
 const UNITS = ["un", "cx", "fardo", "kg", "L", "galão", "pct"];
@@ -215,6 +217,7 @@ export default function ProductsPage() {
           <Button variant="outline" size="sm" onClick={() => setShowCatalog(true)}><FileCode className="h-4 w-4 mr-1" />Importar catálogo (Feed XML)</Button>
           <Button variant="outline" size="sm" onClick={() => setShowApi(true)}><Webhook className="h-4 w-4 mr-1" />API / Webhook</Button>
           <Button size="sm" onClick={() => setEdit({ ...empty })}><Plus className="h-4 w-4 mr-1" />Novo produto</Button>
+          <Button size="sm" variant="outline" onClick={()=>setEdit({...empty,metadata:{is_kit:true}})}><Plus className="h-4 w-4 mr-1"/>Novo kit pronto</Button>
         </div>
         <input ref={sheetRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importSheet(f); e.target.value = ""; }} />
         <input ref={xmlRef} type="file" accept=".xml" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importXml(f); e.target.value = ""; }} />
@@ -315,7 +318,9 @@ export default function ProductsPage() {
               </div>
               <div className="flex items-center gap-2"><Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} /><Label>Ativo</Label></div>
               <div className="flex items-center gap-2"><Switch checked={edit.show_in_catalog} onCheckedChange={(v) => setEdit({ ...edit, show_in_catalog: v })} /><Label>Mostrar na Loja Virtual</Label></div>
+              <ProductOptionsEditor value={edit.metadata} products={items} id={edit.id} onChange={metadata=>setEdit({...edit,metadata})}/>
               <div className="col-span-2 flex justify-end gap-2 pt-2">
+                {edit.id&&<Button variant="outline" onClick={()=>setEdit({...edit,id:undefined,name:edit.name+' — nova variação',sku:null,barcode:null,stock_qty:0})}>Duplicar variação</Button>}
                 <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>
                 <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
               </div>

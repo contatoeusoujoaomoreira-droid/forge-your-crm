@@ -29,6 +29,7 @@ import AutomationHub from "@/components/dashboard/AutomationHub";
 import OrdersCenter from "@/components/dashboard/operations/OrdersCenter";
 import StockPage from "@/components/dashboard/operations/StockPage";
 import PosPage from "@/components/dashboard/operations/PosPage";
+import {useOperationalAlerts} from "@/components/dashboard/operations/OrderAlerts";
 import TrackingDashboard from "@/components/dashboard/TrackingDashboard";
 import RequestCreditsModal from "@/components/dashboard/RequestCreditsModal";
 
@@ -73,6 +74,7 @@ interface Notification {
 
 const Dashboard = () => {
   const { user, signOut, isSuperAdmin, userPermissions } = useAuth();
+  useOperationalAlerts();
   const planInfo = useUserPlan();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();

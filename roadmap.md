@@ -1,33 +1,21 @@
-# Solicitação atual
-- [x] Personalização profissional da loja: cabeçalho, cores por seção, banners adicionais, benefícios e rodapé configurável; salvamento, reabertura, prévia e loja pública validados, configuração original restaurada.
-- Próxima frente proposta (fora desta entrega): organizar pedidos e alertas sonoros conforme blueprint.
-- [x] Criar galeria com 30 temas próprios em 23 segmentos, demonstração com produtos reais e aplicação segura.
-- [x] Ampliar personalização de cabeçalho, fotos, colunas, banners, benefícios e categorias; registrar pesquisa e oportunidades em docs/temas-e-evolucao-da-loja.md.
-- [x] Validar seleção, personalização, salvamento/reabertura, loja pública e carrinho na conta conectada; aparência original restaurada, 13 testes aprovados.
-- [x] Fase 4 complementar: auditoria de estoque por leitor USB/câmera, revisão de divergências e gravação atômica com histórico; fluxo real validado com produto temporário e 10 testes aprovados.
-- [ ] Concluir revisão da loja, implantação das funções, testes reais de pedido e validação da segurança dos pedidos antigos.
-- [ ] Reformular a loja pública com cabeçalho comercial, categorias, banner, filtros e informações de atendimento, preservando produtos e serviços.
-- [ ] Ampliar configurações da loja com orientações de tamanho e upload WEBP.
-- [ ] Permitir habilitar catálogo, estoque, links e acompanhamento de pedidos no agente.
-- [ ] Unificar confirmação InfinitePay, situação de pagamento, estoque e acompanhamento seguro pelo cliente.
-- [ ] Validar os fluxos da loja no computador e celular, testes e implantação.
-- [x] Remover criação automática de estado humano pelo chat; oito testes passaram e IA reativada na conversa afetada, com persistência conferida após recarregar (nova resposta WhatsApp ainda depende de mensagem real).
-- [x] Impedir fluxos antigos de interceptar o WhatsApp e encerrar sessões legadas sem apagar históricos; confirmado que a conta não possui fluxos legados ativos.
-- [x] Configurar consulta direta por mensagens abertas, regras e instruções; nove testes passaram, atualização do atendimento implantada e salvamento/reabertura conferidos na conta conectada.
-- [ ] Confirmar resposta e consulta externa em conversa real no WhatsApp (aguarda nova mensagem recebida após a implantação; não enviar mensagens a clientes para testar).
-- [x] Bloquear e-mail inválido no cadastro de usuários, normalizar espaços e mostrar erro sem interromper o painel; teste de tela e serviço concluídos.
-- [x] Simplificar integrações REST com credenciais protegidas e métodos configuráveis.
-- [x] Corrigir incompatibilidade da validação de sessão, endereço padrão e exclusão remota do OmniConect, mantendo IA desativada por padrão.
-- [x] Verificar cadastro e exclusão de integração pela tela e executar seis testes.
-- [ ] Validar pareamento e exclusão de instância real (aguarda token administrativo substituído e conexão de teste; não alterar instâncias existentes).
-- [ ] Conectar Ellite Flats (aguarda endereço e documentação da API e substituição da chave exposta).
-- [ ] Conferir avisos e valor de aluguel do Ellite Flats (aguarda acesso/documentação do outro projeto).
-# Catálogo e anúncios — solicitação confirmada
-- [x] Gerar Feed XML público de produtos publicados, sem dados internos.
-- [x] Importar feeds XML compatíveis por arquivo ou HTTPS, com prévia, atualização por SKU e fotos somente por upload.
-- [x] Pixels Meta, Google/GA4 e TikTok disparam na hora (sem aviso), incluindo compra confirmada ao voltar do pagamento.
-- [ ] Testar importação autenticada, feed público, bloqueio por privacidade e layouts.
-# Próximas fases (pedidas em sequência)
-- [x] Fase 2: Área de Membros (cursos/aulas) + acesso enviado no WhatsApp após pagamento InfinitePay; checkout sem endereço para digital.
-- [ ] Fase 3: Cupons (painel + campo no carrinho), Order Bump e Upsell.
-- [ ] Fase 4: Carrossel de banners, várias fotos por produto, destaques e frete por CEP/região.
+# Evolução da loja e blueprint operacional
+- [x] Página inicial com seções ordenáveis/ocultáveis, seleções de produtos, categorias, marcas, fileiras e composição editorial compartilhada com as prévias.
+- [x] Mini banners por upload com destino e datas de campanha; destino nos banners principais.
+- [x] Galeria e ficha técnica, filtros por atributos, categorias hierárquicas, variações como SKUs independentes, kits prontos com estoque próprio e compre junto.
+- [x] Pedidos em quadro/lista, filtros por canal/período, indicadores, tempo colorido, avanço rápido, detalhes e histórico.
+- [x] Som configurável, volume, teste e repetição até aceitar; avisos do navegador enquanto o painel permanece aberto.
+- [x] PDV com F2/F4/Esc, identificação por telefone, recibos 58/80 mm e PDF pelo navegador; usuário informou não ter impressora, sem integração ESC/POS nesta etapa.
+- [x] Segmentação RFM, indicadores de recompra/LTV e exportação CSV segura.
+- [x] Caixa com abertura, suprimento, sangria, conferência e fechamento serializado; DRE com despesas reais e custo histórico, sem truncar o histórico carregado.
+- [x] Automações da loja em Atendimento → Robôs IA & Campanhas e Ajustes da Loja: habilitar/desabilitar, conexão, dias/horários, limite diário e textos por regra.
+- [x] Recuperação autorizada de carrinho, aniversário e inatividade com cancelamento por PARAR, deduplicação e proteção contra execuções concorrentes; envios permanecem desativados até configuração do lojista.
+- [x] Agente recebe histórico de compras e coleta endereço/entrega, aplicando regras de preço e frete compartilhadas.
+- [x] Agendamento protegido a cada 10 minutos (144 checagens/dia) substitui o agendamento antigo sem autenticação; execução HTTP 200 verificada.
+- [x] 78 testes aprovados; venda, estoque, caixa, etapas, identificação por telefone, configurações, recuperação e acompanhamento verificados na conta conectada; dados de teste removidos e aparência original preservada.
+- [ ] Notificações push com navegador fechado: ainda não implementadas; precisam de assinatura de um dispositivo real para validar entrega, diferente do aviso atual com painel aberto.
+- [ ] Validar envio comercial e resposta do agente no WhatsApp: aguarda número próprio autorizado para teste; não disparar mensagens a clientes existentes.
+- [ ] Validar confirmação de uma transação InfinitePay nova: aguarda pagamento real autorizado; nenhum valor cobrado nesta etapa.
+
+# Pendências externas anteriores, fora desta etapa
+- [ ] Pareamento/exclusão OmniConect de teste: aguarda credencial administrativa substituída e instância própria de teste.
+- [ ] Integração Ellite Flats: aguarda endereço/documentação da API e substituição da chave exposta.

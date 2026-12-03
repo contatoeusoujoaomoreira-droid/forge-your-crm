@@ -1,4 +1,7 @@
 import StorefrontFooter from "@/components/store/StorefrontFooter";
+import StoreHomeSections from "@/components/store/StoreHomeSections";
+import StoreProductGallery from "@/components/store/StoreProductGallery";
+import {productVariants,matchesAttributes,attributeOptions,togetherSelection} from '@/lib/productOptions';
 import { quote, shippingOptions } from "../../supabase/functions/_shared/storePricing";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -28,6 +31,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   const [trackingToken, setTrackingToken] = useState(search.get("pedido") || "");
   const [thanks, setThanks] = useState(search.get("obrigado") || "");
   const [brand, setBrand] = useState("");
+  const [attributes,setAttributes]=useState<Record<string,string>>({});
   const [sort, setSort] = useState("name");
   const [autoPay, setAutoPay] = useState(false);
   const [slug, setSlug] = useState<string | undefined>(params.slug);
@@ -40,6 +44,8 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(""); const [phone, setPhone] = useState(""); const [email, setEmail] = useState(""); const [address, setAddress] = useState(""); const [notes, setNotes] = useState("");
   const [sending, setSending] = useState(false);
+  const [marketingConsent,setMarketingConsent]=useState(false);
+  const [recoveryToken,setRecoveryToken]=useState('');
   const [done, setDone] = useState<any>(null);
 
   useEffect(() => {
@@ -50,8 +56,8 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
       if (s && s.slug !== slug) setSlug(s.slug);
       setStore(s);
       if (s) {
-        const { data } = await supabase.from("products_services").select("id,name,description,category,unit,price,wholesale_price,wholesale_min_qty,stock_qty,images,item_type,delivery_type,brand,sku")
-          .eq("user_id", s.user_id).eq("is_active", true).eq("show_in_catalog", true).order("name");
+        const { data } = await supabase.from("products_services").select("id,name,description,category,unit,price,wholesale_price,wholesale_min_qty,stock_qty,images,item_type,delivery_type,brand,sku,metadata")
+          .eq("user_id", s.user_id).eq("is_active", true).eq("show_in_catalog", true).eq("item_type","product").order("name");
         setProducts(data || []);
         const itemId = search.get("item") || search.get("pagar");
         const found = itemId ? (data || []).find((x: any) => x.id === itemId) : null;
@@ -65,10 +71,13 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   useEffect(() => { if (!store) return; const stop = startStoreTracking(store.storefront_config?.tracking || {}); void storeEvent("page_view"); return stop; }, [store?.id]);
   useEffect(() => { if (viewItem) void storeEvent("view_item", { value: Number(viewItem.price || 0), items: [{ id: viewItem.id, price: viewItem.price }] }); }, [viewItem?.id]);
   useEffect(() => { if (!slug) return; localStorage.setItem(`cart_${slug}`, JSON.stringify(cart)); }, [cart, slug]);
+  useEffect(()=>{if(!slug)return;let token=localStorage.getItem(`recovery_${slug}`);if(!token){token=crypto.randomUUID();localStorage.setItem(`recovery_${slug}`,token);}setRecoveryToken(token);},[slug]);
+  useEffect(()=>{const token=search.get('recuperar');if(loading||!store||!token)return;supabase.functions.invoke('store-recovery',{body:{action:'restore',slug:store.slug,token}}).then(({data})=>{if(data?.items){setRecoveryToken(token);localStorage.setItem(`recovery_${store.slug}`,token);setCart(Object.fromEntries(data.items.map((i:any)=>[i.id,Math.min(i.qty,Number(products.find(p=>p.id===i.id)?.stock_qty||0))])));setOpen(true);search.delete('recuperar');setSearch(search,{replace:true});}});},[store?.id,loading]);
+  useEffect(()=>{if(!store||!recoveryToken||!marketingConsent||phone.replace(/\D/g,'').length<10||!Object.values(cart).some(v=>v>0))return;const timer=setTimeout(()=>{void supabase.functions.invoke('store-recovery',{body:{action:'save',slug:store.slug,token:recoveryToken,phone,name,consent:true,items:Object.entries(cart).filter(([,qty])=>qty>0).map(([id,qty])=>({id,qty}))}});},1000);return()=>clearTimeout(timer);},[cart,phone,name,marketingConsent,recoveryToken,store?.id]);
 
-  const cats = useMemo(() => Array.from(new Set(products.map((p) => p.category).filter(Boolean))), [products]);
+  const cats = useMemo(() => Array.from(new Set(products.flatMap((p) => p.category?[String(p.category).split(' / ')[0],p.category]:[]))), [products]);
   const brands = Array.from(new Set(products.map(p => p.brand).filter(Boolean))) as string[];
-  const shown = products.filter((p) => (!cat || p.category === cat) && (!brand || p.brand === brand) && (!q || [p.name,p.sku,p.brand,p.description].some(v=>String(v || "").toLowerCase().includes(q.toLowerCase())))).sort((a,b)=>sort==="price-low"?Number(a.price)-Number(b.price):sort==="price-high"?Number(b.price)-Number(a.price):a.name.localeCompare(b.name));
+  const shown = products.filter((p) => (!cat || p.category === cat || String(p.category).startsWith(cat+' / ')) && matchesAttributes(p,attributes) && (!brand || p.brand === brand) && (!q || [p.name,p.sku,p.brand,p.description].some(v=>String(v || "").toLowerCase().includes(q.toLowerCase())))).sort((a,b)=>sort==="price-low"?Number(a.price)-Number(b.price):sort==="price-high"?Number(b.price)-Number(a.price):a.name.localeCompare(b.name));
   const lines: CartLine[] = products.filter((p) => p.item_type !== 'service' && cart[p.id] > 0).map((p) => ({ product: p, qty: cart[p.id] }));
   const total = cartTotal(lines);
   const count = lines.reduce((a, l) => a + l.qty, 0);
@@ -92,7 +101,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   const belowMin = minOrder > 0 && total < minOrder;
   const [payError, setPayError] = useState("");
   const createOrder = async (selected: CartLine[], customerName: string, delivery = "", comment = "") => {
-    const { data, error } = await supabase.functions.invoke("infinitepay", { body: { action:"create_order", store_slug:store.slug, customer_name:customerName, customer_phone:phone.replace(/\D/g,"") || undefined, customer_email:/^\S+@\S+\.\S+$/.test(email.trim())?email.trim():undefined, address:delivery, notes:comment, coupon: selected===lines ? coupon?.code : undefined, shipping: selected===lines ? method : undefined, items:selected.map(l=>({id:l.product.id,qty:l.qty})) } });
+    const { data, error } = await supabase.functions.invoke("infinitepay", { body: { action:"create_order", store_slug:store.slug, recovery_token:recoveryToken||undefined, customer_name:customerName, customer_phone:phone.replace(/\D/g,"") || undefined, customer_email:/^\S+@\S+\.\S+$/.test(email.trim())?email.trim():undefined, address:delivery, notes:comment, coupon: selected===lines ? coupon?.code : undefined, shipping: selected===lines ? method : undefined, items:selected.map(l=>({id:l.product.id,qty:l.qty})) } });
     if (error || !data?.order) { let msg=data?.error; try { msg = msg || (await (error as any)?.context?.json())?.error; } catch {} throw new Error(msg || "Não foi possível criar o pedido. Tente novamente."); }
     const order=data.order;
     localStorage.setItem(`last_order_${store.slug}`,order.tracking_token);
@@ -122,6 +131,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
 
   const buyNow = async (p: any, qty = 1) => {
     if (sending) return;
+    if(p.item_type!=='service'){setQty(p.id,Math.max(cart[p.id]||0,qty));closeItem();setOpen(true);return;}
     setSending(true); setPayError("");
     try {
       const order=await createOrder([{product:p,qty:p.item_type==="service"?1:qty}],name.trim() || "Cliente");
@@ -143,9 +153,11 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   return (
     <div className={`min-h-screen bg-background text-foreground pb-24 ${themeClass}`} style={bgStyle}>
       <StorefrontHeader store={store} q={q} onSearch={setQ} categories={cats} category={cat} onCategory={setCat} count={count} onCart={()=>setOpen(true)} onTrack={()=>{setTrackingToken(localStorage.getItem(`last_order_${store.slug}`) || "");setTracking(true);}} />
+      {!q&&!cat&&!brand&&!Object.values(attributes).some(Boolean)&&<StoreHomeSections store={store} products={products} cart={cart} onQuantity={setQty} onView={setViewItem} onCategory={setCat}/>}
       <section className="max-w-7xl mx-auto px-4 pt-6 flex flex-wrap justify-between items-center gap-3">
         <div><h2 className="text-xl font-bold">{cat || store.storefront_config?.catalog_title || "Produtos"}</h2><p className="text-xs text-muted-foreground">{shown.length} itens</p></div>
         <div className="flex flex-wrap gap-2">
+          {attributeOptions(products).map(a=><select key={a.key} aria-label={`Filtrar por ${a.key}`} className="h-10 px-3 rounded-md bg-background border border-input text-sm" value={attributes[a.key]||''} onChange={e=>setAttributes(v=>({...v,[a.key]:e.target.value}))}><option value="">{a.key}: todos</option>{a.values.map(v=><option key={v}>{v}</option>)}</select>)}
           {brands.length>0 && <select aria-label="Filtrar por marca" className="h-10 px-3 rounded-md bg-background border border-input text-sm" value={brand} onChange={e=>setBrand(e.target.value)}><option value="">Todas as marcas</option>{brands.map(b=><option key={b}>{b}</option>)}</select>}
           <select aria-label="Ordenar catálogo" className="h-10 px-3 rounded-md bg-background border border-input text-sm" value={sort} onChange={e=>setSort(e.target.value)}><option value="name">Nome</option><option value="price-low">Menor preço</option><option value="price-high">Maior preço</option></select>
         </div>
@@ -187,6 +199,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
           <div className="space-y-2">
             <Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
             <Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
+            <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={marketingConsent} onChange={e=>{setMarketingConsent(e.target.checked);if(!e.target.checked&&recoveryToken)void supabase.functions.invoke('store-recovery',{body:{action:'revoke',slug:store.slug,token:recoveryToken}});}}/>Salvar minha cesta e receber lembretes no WhatsApp (opcional)</label>
             {shipOpts.length > 1 && <select aria-label="Forma de entrega" className="h-10 w-full px-3 rounded-md bg-background border border-input text-sm" value={method} onChange={e=>setShipMethod(e.target.value)}>{shipOpts.map(o=><option key={o.id} value={o.id}>{o.label}{o.fee>0?` · ${brl(o.fee)}`:" · Grátis"}</option>)}</select>}
             <div className="flex gap-2"><Input placeholder="Cupom de desconto" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={40} /><Button type="button" variant="outline" disabled={!couponCode.trim()} onClick={applyCoupon}>Aplicar</Button></div>
             {couponMsg && <p className="text-xs text-muted-foreground">{couponMsg}</p>}
@@ -194,12 +207,12 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
             <Textarea placeholder="Observações (opcional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
             {belowMin && <p className="text-sm text-destructive">Pedido mínimo: {brl(minOrder)}. Faltam {brl(minOrder - total)}.</p>}
             {store.infinitepay_enabled && (
-              <Button className="w-full h-12 text-base"  disabled={!count || !name.trim() || belowMin || sending} onClick={() => send("pay")}>
+              <Button className="w-full h-12 text-base"  disabled={!count || !name.trim() || (needsAddress&&!address.trim()) || belowMin || sending} onClick={() => send("pay")}>
                 {sending ? "Abrindo pagamento..." : "💳 Pagar agora (Pix ou Cartão)"}
               </Button>
             )}
             {payError && <p className="text-sm text-destructive">{payError}</p>}
-            <Button className="w-full h-12 text-base" variant={store.infinitepay_enabled ? "outline" : "default"}  disabled={!count || !name.trim() || belowMin || sending} onClick={() => send("whatsapp")}>
+            <Button className="w-full h-12 text-base" variant={store.infinitepay_enabled ? "outline" : "default"}  disabled={!count || !name.trim() || (needsAddress&&!address.trim()) || belowMin || sending} onClick={() => send("whatsapp")}>
               <MessageCircle className="h-5 w-5 mr-2" />{sending ? "Enviando..." : "Enviar pedido no WhatsApp"}
             </Button>
           </div>
@@ -227,7 +240,8 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
           {viewItem && (() => { const isSvc = viewItem.item_type === "service"; const q = cart[viewItem.id] || 0; return (
             <div className="space-y-3">
               <DialogHeader><DialogTitle>{viewItem.name}</DialogTitle></DialogHeader>
-              {viewItem.images?.[0] && <img src={viewItem.images[0]} alt={viewItem.name} className="w-full aspect-square max-h-72 object-contain rounded-md" />}
+              <StoreProductGallery key={viewItem.id} product={viewItem}/>
+              {productVariants(viewItem,products).length>1&&<div className="flex flex-wrap gap-2">{productVariants(viewItem,products).map(p=><Button key={p.id} variant={p.id===viewItem.id?'default':'outline'} onClick={()=>setViewItem(p)}>{Object.values(p.metadata?.attributes||{}).join(' · ')||p.name}</Button>)}</div>}
               {viewItem.price != null && <p className="text-xl font-bold">{brl(Number(viewItem.price))}<span className="text-sm font-normal text-muted-foreground"> /{viewItem.unit}</span></p>}
               {viewItem.description && <p className="text-sm text-muted-foreground whitespace-pre-line">{viewItem.description}</p>}
               {autoPay || (sending && isSvc) ? <p className="text-sm text-muted-foreground">Abrindo o pagamento...</p> : null}
@@ -237,6 +251,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
                 <Button className="w-full"  disabled={sending || (!isSvc && Number(viewItem.stock_qty)<=0) || (viewItem.delivery_type==="digital" && (!name.trim() || phone.replace(/\D/g,"").length<10 || !/^\S+@\S+\.\S+$/.test(email.trim())))} onClick={() => buyNow(viewItem, isSvc ? 1 : Math.max(1, q))}>{sending ? "Abrindo pagamento..." : isSvc ? "💳 Contratar e pagar agora" : "💳 Comprar agora (Pix ou Cartão)"}</Button>
               )}
               {!isSvc && <Button variant="outline" className="w-full" disabled={q>=Number(viewItem.stock_qty)} onClick={() => { setQty(viewItem.id, q + 1); closeItem(); }}><ShoppingCart className="h-4 w-4 mr-1" />{q > 0 ? `Adicionar mais um (${q} na cesta)` : "Adicionar à cesta"}</Button>}
+              {togetherSelection(viewItem,products).length>0&&<section className="border-t border-border pt-3 space-y-2"><h3 className="font-semibold">Compre junto</h3>{togetherSelection(viewItem,products).map(p=><div key={p.id} className="flex items-center gap-2"><span className="flex-1 text-sm">{p.name} · {brl(Number(p.price))}</span><Button variant="outline" size="sm" disabled={Number(p.stock_qty)<=Number(cart[p.id]||0)} onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}><Plus className="h-4 w-4"/></Button></div>)}</section>}
               <Button variant="ghost" className="w-full" asChild><a href={`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Olá! Tenho interesse em: ${viewItem.name}`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Falar no WhatsApp</a></Button>
             </div>); })()}
         </DialogContent>

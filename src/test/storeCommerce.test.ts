@@ -15,4 +15,5 @@ describe('regras da loja', () => {
   it('catálogo não autoriza registrar vendas', () => expect(allowedStoreTools({catalog:true})).not.toContain('registrar_pedido'));
   it('agente sem autorização não acessa loja', () => expect(allowedStoreTools()).toEqual([]));
   it('acompanhamento não expõe dados do cliente', () => expect(publicOrder({customer_phone:'55119',address:'privado',payment_status:'paid',status_history:[] })).not.toHaveProperty('address'));
+  it('acompanhamento não expõe custo interno do produto',()=>expect(publicOrder({items:[{id:'p',name:'Produto',qty:1,unit_price:20,cost_price:7}]}).items).toEqual([{id:'p',name:'Produto',qty:1,unit_price:20}]));
 });

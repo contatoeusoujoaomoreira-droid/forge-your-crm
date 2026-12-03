@@ -1,6 +1,8 @@
 // Cron worker - runs every minute via pg_cron, also fires on stage_change via DB trigger.
 // Handles: handoff resume, follow-up rescue, appointment reminders, debounce flush, stage triggers.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
+import { authenticateCronRequest } from '../_shared/cron-auth.ts';
+import { runStoreAutomation } from '../_shared/storeAutomation.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -159,11 +161,12 @@ async function processDebounceQueue(admin: any) {
     if (!locked) continue;
     try {
       // Forward to webhook-receiver as a synthetic batch — but easier: post to ai-agent flow inline.
-      await fetch(`${SUPABASE_URL}/functions/v1/webhook-receiver`, {
+      const response=await fetch(`${SUPABASE_URL}/functions/v1/webhook-receiver`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization:`Bearer ${SUPABASE_SERVICE}` },
         body: JSON.stringify({ __debounced__: true, debounce_id: it.id, user_id: it.user_id, client_id: it.client_id, agent_id: it.agent_id, messages: it.buffered_messages }),
       });
+      if(!response.ok)throw new Error(`debounce HTTP ${response.status}`);
       await admin.from('message_debounce_queue').update({ status: 'done', updated_at: new Date().toISOString() }).eq('id', it.id);
       processed++;
     } catch (e) {
@@ -320,6 +323,8 @@ async function processFollowUps(admin: any) {
       metadata: { followup: true, step: stepIdx + 1, of: steps.length, external_status: r.status, external_body: r.body },
     });
 
+    if(!r.ok){await admin.from('followup_tracking').update({last_attempt_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',tr.id);continue;}
+
     const nextStep = stepIdx + 1;
     const isLast = nextStep >= steps.length;
     await admin.from('followup_tracking').update({
@@ -389,18 +394,19 @@ async function processStageChange(admin: any, payload: any) {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
 
-  // Require shared secret for any non-internal invocation.
-  const CRON_SECRET = Deno.env.get('CRON_SECRET');
-  if (CRON_SECRET) {
-    const auth = req.headers.get('authorization') || '';
-    const hdr = req.headers.get('x-cron-secret') || '';
-    const ok = auth === `Bearer ${CRON_SECRET}` || hdr === CRON_SECRET || auth === `Bearer ${SUPABASE_SERVICE}`;
-    if (!ok) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-  }
-
   const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE);
   let body: any = {};
   try { body = await req.json(); } catch { /* cron invocation may not have body */ }
+  const auth=req.headers.get('authorization')||'';
+  const legacy=Deno.env.get('CRON_SECRET');
+  const internal=(!!SUPABASE_SERVICE&&auth===`Bearer ${SUPABASE_SERVICE}`)||(!!legacy&&(auth===`Bearer ${legacy}`||req.headers.get('x-cron-secret')===legacy))||authenticateCronRequest(req)===null;
+  if(!internal){
+    const token=auth.replace(/^Bearer /i,'');
+    const {data,error}=await admin.auth.getUser(token);
+    if(error||!data.user||body.event!=='team_alert_test'||body.user_id!==data.user.id)return new Response(JSON.stringify({error:'Acesso não autorizado'}),{status:401,headers:{...corsHeaders,'Content-Type':'application/json'}});
+    body.user_id=data.user.id;
+  }
+  if(body.source==='healthcheck')return new Response(JSON.stringify({ok:true,authenticated:true}),{headers:{...corsHeaders,'Content-Type':'application/json'}});
 
   // Targeted invocation from DB trigger
   if (body.event === 'stage_change') {
@@ -436,17 +442,18 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ ok: true, event: body.event, sent }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   }
 
-  const [resumed, debounced, reminders, followups, jobs, campaigns] = await Promise.all([
+  const [resumed, debounced, reminders, followups, jobs, campaigns, commercial] = await Promise.all([
     processHandoffResume(admin).catch(e => { console.error('handoff', e); return 0; }),
     processDebounceQueue(admin).catch(e => { console.error('debounce', e); return 0; }),
     processReminders(admin).catch(e => { console.error('reminders', e); return 0; }),
     processFollowUps(admin).catch(e => { console.error('followups', e); return 0; }),
     drainJobQueue(admin).catch(e => { console.error('jobs', e); return 0; }),
     processCampaigns(admin).catch(e => { console.error('campaigns', e); return 0; }),
+    runStoreAutomation(admin).catch(()=>0),
   ]);
   // Best-effort cleanup of event tables (retention)
   admin.rpc('cleanup_event_tables').then(() => null, () => null);
-  return new Response(JSON.stringify({ ok: true, resumed, debounced, reminders, followups, jobs, campaigns }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify({ ok: true, resumed, debounced, reminders, followups, jobs, campaigns, commercial }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 // === Campanhas de prospecção: aciona o motor apenas quando há trabalho pendente ===
 async function processCampaigns(admin: any): Promise<number> {

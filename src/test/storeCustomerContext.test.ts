@@ -1,0 +1,3 @@
+import {it,expect} from 'vitest';
+import {customerPurchaseSummary} from '../../supabase/functions/_shared/storeCustomerContext';
+it('contexto só soma compras pagas do mesmo telefone',()=>{const s=customerPurchaseSummary([{customer_phone:'5511999998888',total:200,status:'entregue',payment_status:'pago',created_at:'2026-12-01'},{customer_phone:'11999998888',total:50,status:'novo',payment_status:'pendente',created_at:'2026-12-02'},{customer_phone:'11999998888',total:100,status:'cancelado',payment_status:'pago',created_at:'2026-12-02'},{customer_phone:'11999998887',total:900,status:'entregue',payment_status:'pago',created_at:'2026-12-02'}],'11999998888',Date.parse('2026-12-03'));expect(s).toEqual({purchases:1,total:200,last_purchase:'2026-12-01',days_since_purchase:2});});

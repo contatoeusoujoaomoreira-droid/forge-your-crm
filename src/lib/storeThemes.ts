@@ -1,3 +1,4 @@
+import { defaultThemeSections } from './storeSections';
 export const STORE_SEGMENTS = [
   ['atacado','Distribuidoras e Atacado'], ['limpeza','Limpeza e Higiene'],
   ['moda','Moda e Acessórios'], ['beleza','Cosméticos, Saúde e Beleza'],
@@ -55,7 +56,7 @@ export const STORE_THEMES = [
   theme('tabaco','Seleção Tabacaria',['tabacaria'],'teal','Seu catálogo especializado',{tone:'dark',layout:'compact',desktop:'5'}),
 ];
 
-const APPEARANCE_KEYS = ['theme_id','palette','layout','header_layout','image_ratio','font_style','desktop_columns','mobile_columns','banner_width','show_benefits','show_categories','catalog_title'] as const;
+const APPEARANCE_KEYS = ['theme_id','palette','layout','header_layout','image_ratio','font_style','desktop_columns','mobile_columns','banner_width','show_benefits','show_categories','catalog_title','home_sections'] as const;
 export function updateStoreConfig(store:any,key:string,value:unknown) {
   return {...store,storefront_config:{...store.storefront_config,[key]:value}};
 }
@@ -70,7 +71,8 @@ export function restoreAppearance(store:any,snapshot:ReturnType<typeof appearanc
 export function applyStoreTheme(store:any,t:StoreTheme) {
   return {...store,primary_color:null,store_theme:t.tone,storefront_config:{...store.storefront_config,
     theme_id:t.id,palette:t.palette,layout:t.layout,header_layout:t.header,image_ratio:t.image,font_style:t.font,
-    desktop_columns:t.desktop,mobile_columns:t.mobile,banner_width:t.banner,show_benefits:true,show_categories:true,catalog_title:t.title}};
+    desktop_columns:t.desktop,mobile_columns:t.mobile,banner_width:t.banner,show_benefits:true,show_categories:true,catalog_title:t.title,
+    home_sections:store.storefront_config?.home_sections ?? defaultThemeSections(t)}};
 }
 export function storeCatalogClasses(config:any = {}) {
   if(config.layout==='list') return {main:'gap-3 grid-cols-1 lg:grid-cols-2',card:'flex flex-row',img:'w-24 h-24 sm:w-28 sm:h-28'};

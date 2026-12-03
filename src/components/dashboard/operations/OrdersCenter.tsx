@@ -11,6 +11,9 @@ import { toast } from "sonner";
 import { Plus, Printer, Search, Trash2, ClipboardList, MessageCircle } from "lucide-react";
 import { isPaid } from "../../../../supabase/functions/_shared/storeCommerce";
 import { priorPurchases } from "../StoreCustomers";
+import OrdersBoard from './OrdersBoard';
+import OrderAlerts from './OrderAlerts';
+import {acceptanceWait} from '@/lib/operations';
 
 const BuyerTag = ({ all, o }: { all: any[]; o: any }) => {
   const n = priorPurchases(all, o);
@@ -40,30 +43,40 @@ export default function OrdersCenter() {
   const [status, setStatus] = useState("");
   const [creating, setCreating] = useState(false);
   const [view, setView] = useState<any | null>(null);
+  const [mode,setMode]=useState('board');
+  const [channel,setChannel]=useState('');
+  const [period,setPeriod]=useState('7');
+  const [busy,setBusy]=useState<string|null>(null);
+  const [now,setNow]=useState(Date.now());
+  const [alerts,setAlerts]=useState(false);
 
-  const load = async () => {
+  const load = async (silent=false) => {
     if (!user) return;
-    setLoading(true);
+    if(!silent)setLoading(true);
     const { data } = await supabase.from("store_orders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(300);
     setOrders(data || []);
     setLoading(false);
   };
-  useEffect(() => { load(); }, [user]);
+  useEffect(() => { load(); const timer=window.setInterval(()=>{setNow(Date.now());void load(true);},30000);return()=>clearInterval(timer); }, [user]);
 
   const filtered = useMemo(() => {
     const t = q.toLowerCase().trim();
-    return orders.filter((o) => (!status || o.status === status) &&
+    return orders.filter((o) => (!status || o.status === status) && (!channel||o.channel===channel) && (!period||Date.parse(o.created_at)>=Date.now()-Number(period)*864e5) &&
       (!t || [o.order_no, o.customer_name, o.customer_phone].some((f) => String(f || "").toLowerCase().includes(t))));
-  }, [orders, q, status]);
+  }, [orders, q, status,channel,period]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
     orders.forEach((o) => { c[o.status] = (c[o.status] || 0) + 1; });
     return c;
   }, [orders]);
+  const acceptedWaits=filtered.map(acceptanceWait).filter((n):n is number=>n!==null);
 
   const update = async (id: string, patch: any) => {
+    if(busy)return;
+    setBusy(id);
     const { data, error } = await supabase.from("store_orders").update(patch).eq("id", id).select("*").single();
+    setBusy(null);
     if (error) return toast.error(error.message);
     setOrders((l) => l.map((x) => (x.id === id ? data : x)));
     if (view?.id === id) setView(data);
@@ -85,13 +98,16 @@ export default function OrdersCenter() {
           <h2 className="text-2xl font-bold flex items-center gap-2"><ClipboardList className="h-6 w-6 text-primary" />Pedidos</h2>
           <p className="text-sm text-muted-foreground">Todos os pedidos da loja virtual e os criados manualmente.</p>
         </div>
-        <Button size="sm" onClick={openCreate}><Plus className="h-4 w-4 mr-1" />Criar pedido</Button>
+        <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setAlerts(v=>!v)}>Alertas</Button><Button size="sm" onClick={openCreate}><Plus className="h-4 w-4 mr-1" />Criar pedido</Button></div>
       </div>
+      {alerts&&<OrderAlerts/>}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Pedidos hoje',orders.filter(o=>new Date(o.created_at).toDateString()===new Date().toDateString()).length],['Recebido no período',brl(filtered.filter(o=>isPaid(o.payment_status)&&o.status!=='cancelado').reduce((s,o)=>s+Number(o.total),0))],['Espera até aceitar',acceptedWaits.length?`${Math.round(acceptedWaits.reduce((s,n)=>s+n,0)/acceptedWaits.length)} min`:'—'],['Em rota',filtered.filter(o=>o.status==='em transporte').length]].map(([l,v])=><Card className="p-3" key={l}><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold">{v}</p></Card>)}</div>
+      <div className="flex flex-wrap gap-2"><Button size="sm" variant={mode==='board'?'default':'outline'} onClick={()=>setMode('board')}>Quadro</Button><Button size="sm" variant={mode==='list'?'default':'outline'} onClick={()=>setMode('list')}>Lista</Button><select aria-label="Canal de origem" className="h-9 border border-input rounded-md bg-background px-3 text-sm" value={channel} onChange={e=>setChannel(e.target.value)}><option value="">Todos os canais</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Período dos pedidos" className="h-9 border border-input rounded-md bg-background px-3 text-sm" value={period} onChange={e=>setPeriod(e.target.value)}><option value="1">Últimas 24 horas</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="">Todos carregados (até 300)</option></select></div>
 
       <div className="flex flex-wrap gap-2">
-        <button onClick={() => setStatus("")} className={`text-xs px-3 py-1.5 rounded-full border ${!status ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>Todos ({orders.length})</button>
+        <Button variant={!status?'default':'outline'} size="sm" onClick={() => setStatus("")}>Todos ({orders.length})</Button>
         {ORDER_STATUS.filter((s) => counts[s]).map((s) => (
-          <button key={s} onClick={() => setStatus(s)} className={`text-xs px-3 py-1.5 rounded-full border capitalize ${status === s ? "border-primary text-primary" : "border-border text-muted-foreground"}`}>{s} ({counts[s]})</button>
+          <Button variant={status===s?'default':'outline'} size="sm" key={s} onClick={() => setStatus(s)}>{s} ({counts[s]})</Button>
         ))}
       </div>
 
@@ -102,7 +118,7 @@ export default function OrdersCenter() {
 
       {loading ? <p className="text-sm text-muted-foreground">Carregando...</p> : filtered.length === 0 ? (
         <Card className="p-10 text-center text-muted-foreground">Nenhum pedido encontrado.</Card>
-      ) : (
+      ) : mode==='board' ? <OrdersBoard orders={filtered} onView={setView} onAdvance={(id,status)=>update(id,{status})} busy={busy} now={now}/> : (
         <Card className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-muted-foreground border-b border-border">

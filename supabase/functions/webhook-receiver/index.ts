@@ -4,6 +4,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 import { allowedStoreTools, validatedOrderLines, publicOrder } from '../_shared/storeCommerce.ts';
 import { createInfinitePayLink } from '../_shared/infinitepay.ts';
 import { persistAvatar, isStoredAvatar } from '../_shared/avatar.ts';
+import {authenticateCronRequest} from '../_shared/cron-auth.ts';
+import {purchaseContext} from '../_shared/storeCustomerContext.ts';
+import {marketingPhone} from '../_shared/storeAutomation.ts';
+import {quote,shippingOptions} from '../_shared/storePricing.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -975,15 +979,15 @@ async function callAi(systemPrompt: string, history: MmMessage[], runtime: { end
 const PRODUCT_TOOLS = [
   { type: 'function', function: { name: 'buscar_produtos', description: 'Busca produtos do catálogo por nome, categoria ou código. Retorna preço varejo, preço atacado, quantidade mínima de atacado e estoque.', parameters: { type: 'object', properties: { termo: { type: 'string', description: 'Texto de busca. Vazio lista os principais.' } } } } },
   { type: 'function', function: { name: 'verificar_estoque', description: 'Verifica o estoque atual de um produto pelo id ou código (SKU).', parameters: { type: 'object', properties: { produto: { type: 'string' } }, required: ['produto'] } } },
-  { type: 'function', function: { name: 'registrar_pedido', description: 'Registra um pedido confirmado, reservando estoque somente de produtos. Não significa pagamento recebido. Use só após confirmação dos itens e quantidades.', parameters: { type: 'object', properties: { itens: { type: 'array', items: { type: 'object', properties: { produto: { type: 'string', description: 'id ou SKU' }, quantidade: { type: 'number' } }, required: ['produto', 'quantidade'] } } }, required: ['itens'] } } },
-  { type: 'function', function: { name: 'gerar_link_pagamento', description: 'Cria um pedido e gera o link de pagamento (Pix ou cartão) para o cliente pagar. Use só após o cliente confirmar itens e quantidades. Envie o link retornado ao cliente.', parameters: { type: 'object', properties: { itens: { type: 'array', items: { type: 'object', properties: { produto: { type: 'string', description: 'id ou SKU' }, quantidade: { type: 'number' } }, required: ['produto', 'quantidade'] } } }, required: ['itens'] } } },
+  { type: 'function', function: { name: 'registrar_pedido', description: 'Registra um pedido confirmado com endereço e modalidade de entrega, reservando estoque. Não significa pagamento recebido. Peça endereço completo antes de entrega, ou confirme retirada.', parameters: { type: 'object', properties: { endereco:{type:'string'},entrega:{type:'string',description:'delivery, pickup ou zone:0, zone:1 conforme áreas da loja'},observacoes:{type:'string'},itens: { type: 'array', items: { type: 'object', properties: { produto: { type: 'string', description: 'id ou SKU' }, quantidade: { type: 'number' } }, required: ['produto', 'quantidade'] } } }, required: ['itens','entrega'] } } },
+  { type: 'function', function: { name: 'gerar_link_pagamento', description: 'Cria pedido confirmado com entrega/endereço e link InfinitePay (Pix ou cartão). Peça o endereço para entrega ou confirme retirada. Nunca invente Pix copia-e-cola.', parameters: { type: 'object', properties: { endereco:{type:'string'},entrega:{type:'string',description:'delivery, pickup ou zone:0, zone:1 conforme áreas da loja'},observacoes:{type:'string'},itens: { type: 'array', items: { type: 'object', properties: { produto: { type: 'string', description: 'id ou SKU' }, quantidade: { type: 'number' } }, required: ['produto', 'quantidade'] } } }, required: ['itens','entrega'] } } },
   { type: 'function', function: { name: 'acompanhar_pedido', description: 'Consulta os pedidos deste contato, situação de pagamento e entrega. Nunca consulta pedidos de outros clientes.', parameters: { type:'object', properties:{ numero:{type:'string',description:'Número do pedido, opcional'} } } } },
   { type: 'function', function: { name: 'link_loja', description: 'Retorna o link da loja virtual para o cliente montar a cesta.', parameters: { type: 'object', properties: {} } } },
 ];
 
 async function findProduct(admin: any, userId: string, ref: string) {
   const isUuid = /^[0-9a-f-]{36}$/i.test(ref);
-  let q = admin.from('products_services').select('*').eq('user_id', userId).eq('is_active', true).eq('show_in_catalog', true);
+  let q = admin.from('products_services').select('*').eq('user_id', userId).eq('is_active', true).eq('show_in_catalog', true).eq('item_type','product');
   q = isUuid ? q.eq('id', ref) : q.or(`sku.eq.${ref.replace(/[,()]/g, '')},name.ilike.%${ref.replace(/[,()%]/g, '')}%`);
   const { data } = await q.limit(1).maybeSingle();
   return data;
@@ -991,13 +995,13 @@ async function findProduct(admin: any, userId: string, ref: string) {
 
 async function execProductTool(admin: any, userId: string, client: any, name: string, args: any, agent: any): Promise<string> {
   if (!allowedStoreTools(agent.store_tools || {}).includes(name)) return JSON.stringify({erro:'Este agente não tem autorização para essa ação na loja.'});
-  const {data:store} = await admin.from('store_settings').select('slug,is_published,custom_domain,infinitepay_enabled').eq('user_id',userId).maybeSingle();
+  const {data:store} = await admin.from('store_settings').select('slug,is_published,custom_domain,infinitepay_enabled,storefront_config,delivery_fee,min_order').eq('user_id',userId).maybeSingle();
   const base = store?.is_published ? (store.custom_domain ? `https://${store.custom_domain}` : `https://omnibuildercrm.online/loja/${store.slug}`) : null;
   const fmt = (p: any) => ({ id: p.id, sku: p.sku, nome: p.name, categoria: p.category, unidade: p.unit, preco_varejo: p.price, preco_atacado: p.wholesale_price, atacado_a_partir_de: p.wholesale_min_qty, estoque: p.item_type==='service'?null:p.stock_qty, tipo:p.item_type, descricao:(p.description || '').slice(0,1000), link:base?`${base}?item=${p.id}`:null, link_pagamento:base && store?.infinitepay_enabled && agent.store_tools?.payments?`${base}?pagar=${p.id}`:null, imagem:p.images?.[0] || null });
   try {
     if (name === 'buscar_produtos') {
       const t = String(args.termo || '').replace(/[,()%]/g, '').trim();
-      let q = admin.from('products_services').select('*').eq('user_id', userId).eq('is_active', true).eq('show_in_catalog', true);
+      let q = admin.from('products_services').select('*').eq('user_id', userId).eq('is_active', true).eq('show_in_catalog', true).eq('item_type','product');
       if (t) q = q.or(`name.ilike.%${t}%,category.ilike.%${t}%,sku.ilike.%${t}%,description.ilike.%${t}%`);
       const { data } = await q.limit(15);
       return JSON.stringify((data || []).map(fmt));
@@ -1014,7 +1018,7 @@ async function execProductTool(admin: any, userId: string, client: any, name: st
       const {data}=await query.order('created_at',{ascending:false}).limit(3);
       return JSON.stringify((data || []).map((o:any)=>({...publicOrder(o),link_acompanhamento:base?`${base}?pedido=${o.tracking_token}`:null})));
     }
-    if (name === 'link_loja') return JSON.stringify(base?{link:base}:{erro:'Loja não publicada'});
+    if (name === 'link_loja') return JSON.stringify(base?{link:base,entregas:shippingOptions(store?.storefront_config,Number(store?.delivery_fee||0))}:{erro:'Loja não publicada'});
     if (name === 'gerar_link_pagamento' || name === 'registrar_pedido') {
       const requested=Array.isArray(args.itens)?args.itens:[];
       const products:any[]=[];const selections:any[]=[];
@@ -1024,8 +1028,14 @@ async function execProductTool(admin: any, userId: string, client: any, name: st
         products.push(p);selections.push({id:p.id,qty:Number(item.quantidade)});
       }
       const items=validatedOrderLines(products,selections);
-      const total=Math.round(items.reduce((s,i)=>s+i.qty*i.unit_price,0)*100)/100;
-      const {data:order,error}=await admin.from('store_orders').insert({user_id:userId,order_no:String(Date.now()).slice(-8),customer_name:client?.name || 'Cliente WhatsApp',customer_phone:String(client?.phone || '').replace(/\D/g,'') || null,channel:'whatsapp',items,subtotal:total,total}).select('*').single();
+      const subtotal=Math.round(items.reduce((s,i)=>s+i.qty*i.unit_price,0)*100)/100;
+      if(subtotal<Number(store?.min_order||0))return JSON.stringify({erro:'Pedido abaixo do mínimo da loja.'});
+      const method=String(args.entrega||'delivery');const address=String(args.endereco||'').trim().slice(0,300);
+      const option=shippingOptions(store?.storefront_config,Number(store?.delivery_fee||0)).find(o=>o.id===method);
+      if(!option)return JSON.stringify({erro:'Confirme a forma de entrega.',opcoes:shippingOptions(store?.storefront_config,Number(store?.delivery_fee||0))});
+      if(option.needsAddress&&!address)return JSON.stringify({erro:'Peça o endereço completo antes de criar o pedido.'});
+      const priced=quote({subtotal,physicalSubtotal:subtotal,physicalQty:items.reduce((s,i)=>s+i.qty,0),config:store?.storefront_config,deliveryFee:Number(store?.delivery_fee||0),method,hasAddress:!!address});const total=priced.total;
+      const {data:order,error}=await admin.from('store_orders').insert({user_id:userId,order_no:String(Date.now()).slice(-8),customer_name:client?.name || 'Cliente WhatsApp',customer_phone:String(client?.phone || '').replace(/\D/g,'') || null,channel:'whatsapp',address:option.needsAddress?address:null,notes:String(args.observacoes||'').slice(0,500)||null,shipping_method:method,items,subtotal,delivery_fee:priced.fee,discount:priced.discount,total}).select('*').single();
       if (error || !order) return JSON.stringify({erro:'Não foi possível registrar o pedido.'});
       const result:any={pedido:order.order_no,total,pagamento:'pendente',link_acompanhamento:base?`${base}?pedido=${order.tracking_token}`:null};
       if (name==='gerar_link_pagamento') {
@@ -1659,12 +1669,12 @@ Deno.serve(async (req) => {
 
   // === DEBOUNCE FLUSH (called by cron-worker after grouping window) ===
   if (raw.__debounced__ === true && raw.user_id && raw.client_id) {
-    // Require shared secret from internal caller when configured
+    // Internal batches must always authenticate, even when a legacy secret is absent.
     const CRON_SECRET = Deno.env.get('CRON_SECRET');
-    if (CRON_SECRET) {
+    {
       const auth = req.headers.get('authorization') || '';
       const hdr = req.headers.get('x-cron-secret') || '';
-      const ok = auth === `Bearer ${CRON_SECRET}` || hdr === CRON_SECRET || auth === `Bearer ${SUPABASE_SERVICE}`;
+      const ok = (!!CRON_SECRET&&(auth === `Bearer ${CRON_SECRET}` || hdr === CRON_SECRET)) || (!!SUPABASE_SERVICE&&auth === `Bearer ${SUPABASE_SERVICE}`) || authenticateCronRequest(req)===null;
       if (!ok) return new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
     try {
@@ -1675,13 +1685,13 @@ Deno.serve(async (req) => {
       const merged = buffered.map((m) => m?.content || '').filter(Boolean).join('\n');
       if (!merged) return new Response(JSON.stringify({ ok: true, debounced: true, empty: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
-      const { data: client } = await admin.from('chat_clients').select('*').eq('id', dClientId).maybeSingle();
+      const { data: client } = await admin.from('chat_clients').select('*').eq('id', dClientId).eq('user_id',dUserId).maybeSingle();
       if (!client) return new Response(JSON.stringify({ ok: false, error: 'client_not_found' }), { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       const { data: cs } = await admin.from('conversation_state').select('*').eq('client_id', dClientId).maybeSingle();
       if (!cs?.ai_active || cs?.mode !== 'ai') return new Response(JSON.stringify({ ok: true, debounced: true, paused: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       const agentIdToUse = dAgentId || cs.assigned_agent_id;
       if (!agentIdToUse) return new Response(JSON.stringify({ ok: true, debounced: true, no_agent: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-      const { data: agent } = await admin.from('ai_agents').select('*').eq('id', agentIdToUse).maybeSingle();
+      const { data: agent } = await admin.from('ai_agents').select('*').eq('id', agentIdToUse).eq('user_id',dUserId).maybeSingle();
       if (!agent) return new Response(JSON.stringify({ ok: true, debounced: true, no_agent: true }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
       const { data: providerCfg } = agent.ai_provider_config_id
         ? await admin.from('ai_provider_configs').select('*').eq('id', agent.ai_provider_config_id).maybeSingle()
@@ -1712,7 +1722,7 @@ Deno.serve(async (req) => {
       const adContext = formatAdContext(attribution, products[0]);
       const productsBlock = formatProductsForPrompt(products);
       const faqBlock = formatFaqsForPrompt(faqs);
-      const clientInfo = client?.name ? `Nome do contato: ${client.name}` : '';
+      const clientInfo = [client?.name ? `Nome do contato: ${client.name}` : '',agent.store_tools?.orders?await purchaseContext(admin,dUserId,client?.phone||''):''].filter(Boolean).join('\n');
       const sys = buildSystemPrompt(agent, ctx, { adContext, products: productsBlock, faq: faqBlock, clientInfo });
       await logConsultation(admin, dUserId, agent.id, dClientId, merged, {
         products: products.map((p: any) => ({ id: p.id, name: p.name })),
@@ -1986,6 +1996,10 @@ Deno.serve(async (req) => {
 
   if (!client) {
     return new Response(JSON.stringify({ error: 'Could not resolve chat client' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  }
+  if(!msg.from_me&&/^(parar|sair|cancelar mensagens|não quero mensagens|nao quero mensagens)$/i.test(String(msg.content||'').trim())){
+    await admin.from('store_marketing_contacts').update({revoked_at:new Date().toISOString()}).eq('user_id',userId).eq('phone',marketingPhone(client.phone));
+    await admin.from('store_abandoned_carts').update({status:'revoked'}).eq('user_id',userId).eq('phone',marketingPhone(client.phone)).in('status',['active','failed']);
   }
 
   // === DEDUP POR CONTEÚDO (mesma mensagem chegando em 2 eventos: 'messages' + 'chats') ===
@@ -2586,7 +2600,7 @@ Deno.serve(async (req) => {
       const adContext = formatAdContext(attribution, matchedProducts[0]);
       const productsBlock = formatProductsForPrompt(matchedProducts);
       const faqBlock = formatFaqsForPrompt(matchedFaqs);
-      const clientInfo = client?.name ? `Nome do contato: ${client.name}` : '';
+      const clientInfo = [client?.name ? `Nome do contato: ${client.name}` : '',agent.store_tools?.orders?await purchaseContext(admin,userId,client?.phone||''):''].filter(Boolean).join('\n');
       const sys = buildSystemPrompt(agent, ctx, { adContext, products: productsBlock, faq: faqBlock, clientInfo });
       await logConsultation(admin, userId, agent.id, client.id, lastUserText, {
         products: matchedProducts.map((p: any) => ({ id: p.id, name: p.name })),

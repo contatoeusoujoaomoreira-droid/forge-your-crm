@@ -4095,6 +4095,158 @@ export type Database = {
           },
         ]
       }
+      store_abandoned_carts: {
+        Row: {
+          consent_at: string
+          created_at: string
+          customer_name: string
+          id: string
+          items: NonNullable<Json>
+          last_activity_at: string
+          last_error: string | null
+          phone: string
+          recovered_order_id: string | null
+          sent_at: string | null
+          status: string
+          token: string
+          total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_at: string
+          created_at?: string
+          customer_name?: string
+          id?: string
+          items?: NonNullable<Json>
+          last_activity_at?: string
+          last_error?: string | null
+          phone: string
+          recovered_order_id?: string | null
+          sent_at?: string | null
+          status?: string
+          token: string
+          total?: number
+          user_id: string
+        }
+        Update: {
+          consent_at?: string
+          created_at?: string
+          customer_name?: string
+          id?: string
+          items?: NonNullable<Json>
+          last_activity_at?: string
+          last_error?: string | null
+          phone?: string
+          recovered_order_id?: string | null
+          sent_at?: string | null
+          status?: string
+          token?: string
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_abandoned_carts_recovered_order_id_fkey"
+            columns: ["recovered_order_id"]
+            isOneToOne: false
+            referencedRelation: "store_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_automation_locks: {
+        Row: {
+          locked_until: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          locked_until?: string
+          user_id: string
+        }
+        Update: {
+          locked_until?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      store_cash_sessions: {
+        Row: {
+          closed_at: string | null
+          counted_amount: number | null
+          expected_amount: number | null
+          id: string
+          notes: string | null
+          opened_at: string
+          opening_amount: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          counted_amount?: number | null
+          expected_amount?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opening_amount?: number
+          user_id: string
+        }
+        Update: {
+          closed_at?: string | null
+          counted_amount?: number | null
+          expected_amount?: number | null
+          id?: string
+          notes?: string | null
+          opened_at?: string
+          opening_amount?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      store_commercial_runs: {
+        Row: {
+          contact_id: string
+          created_at: string
+          id: string
+          period_key: string
+          rule: string
+          sent_at: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          contact_id: string
+          created_at?: string
+          id?: string
+          period_key: string
+          rule: string
+          sent_at?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          contact_id?: string
+          created_at?: string
+          id?: string
+          period_key?: string
+          rule?: string
+          sent_at?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_commercial_runs_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "store_marketing_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_coupons: {
         Row: {
           code: string
@@ -4138,9 +4290,86 @@ export type Database = {
         }
         Relationships: []
       }
+      store_financial_entries: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          id: string
+          kind: string
+          occurred_at: string
+          session_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          id?: string
+          kind: string
+          occurred_at?: string
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          id?: string
+          kind?: string
+          occurred_at?: string
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_financial_entries_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "store_cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_marketing_contacts: {
+        Row: {
+          birthday: string | null
+          consent_at: string | null
+          created_at: string
+          customer_name: string | null
+          id: string
+          phone: string
+          revoked_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          birthday?: string | null
+          consent_at?: string | null
+          created_at?: string
+          customer_name?: string | null
+          id?: string
+          phone: string
+          revoked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          birthday?: string | null
+          consent_at?: string | null
+          created_at?: string
+          customer_name?: string | null
+          id?: string
+          phone?: string
+          revoked_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       store_orders: {
         Row: {
           address: string | null
+          cash_session_id: string | null
           channel: string
           coupon_code: string | null
           created_at: string
@@ -4172,6 +4401,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          cash_session_id?: string | null
           channel?: string
           coupon_code?: string | null
           created_at?: string
@@ -4202,6 +4432,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          cash_session_id?: string | null
           channel?: string
           coupon_code?: string | null
           created_at?: string
@@ -4230,7 +4461,15 @@ export type Database = {
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "store_orders_cash_session_id_fkey"
+            columns: ["cash_session_id"]
+            isOneToOne: false
+            referencedRelation: "store_cash_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       store_settings: {
         Row: {
@@ -4738,6 +4977,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_store_automation: { Args: { p_user: string }; Returns: boolean }
       cleanup_event_tables: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4847,6 +5087,15 @@ export type Database = {
       schedule_handoff_resume: {
         Args: { _client_id: string }
         Returns: undefined
+      }
+      store_cash_action: {
+        Args: {
+          p_action: string
+          p_amount?: number
+          p_description?: string
+          p_kind?: string
+        }
+        Returns: Json
       }
       sync_super_admin_entitlements: {
         Args: Record<PropertyKey, never>

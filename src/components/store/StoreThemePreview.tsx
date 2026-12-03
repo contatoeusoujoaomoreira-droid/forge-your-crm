@@ -1,4 +1,5 @@
 import StorefrontFooter from "@/components/store/StorefrontFooter";
+import StoreHomeSections from './StoreHomeSections';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Monitor, Smartphone, Tablet, Package } from 'lucide-react';
@@ -21,13 +22,14 @@ function PreviewContent({store,products}:{store:any;products:any[]}) {
   const [detail,setDetail]=useState<any>(null);
   const [basket,setBasket]=useState(false);
   const appearance=storeThemeStyle(store);
-  const categories=Array.from(new Set(products.map(p=>String(p.category||'')).filter(Boolean)));
-  const shown=products.filter(p=>(!cat||p.category===cat)&&(!q||`${p.name} ${p.sku||''}`.toLowerCase().includes(q.toLowerCase())));
+  const categories=Array.from(new Set(products.flatMap(p=>p.category?[String(p.category).split(' / ')[0],String(p.category)]:[])));
+  const shown=products.filter(p=>(!cat||p.category===cat||String(p.category).startsWith(cat+' / '))&&(!q||`${p.name} ${p.sku||''}`.toLowerCase().includes(q.toLowerCase())));
   const count=Object.values(cart).reduce((a,b)=>a+b,0);
   return <div className={`min-h-screen bg-background text-foreground ${appearance.className}`} style={appearance.style as React.CSSProperties}>
     <StorefrontHeader store={store} q={q} onSearch={setQ} categories={categories} category={cat} onCategory={setCat} count={count} onCart={()=>setBasket(v=>!v)} onTrack={()=>setBasket(false)} />
     {basket && <section className="max-w-7xl mx-auto p-4 border-b border-border"><h2 className="font-bold">Sua cesta · demonstração</h2>{products.filter(p=>cart[p.id]>0).map(p=><p key={p.id} className="text-sm">{cart[p.id]} × {p.name}</p>)}{!count&&<p>Carrinho vazio</p>}</section>}
     {detail && <section className="max-w-7xl mx-auto p-4 border-b border-border"><h2 className="font-bold">{detail.name}</h2><p>{detail.description}</p><Button variant="outline" onClick={()=>setDetail(null)}>Fechar produto</Button></section>}
+    {!q&&!cat&&<StoreHomeSections store={store} products={products} cart={cart} onView={setDetail} onCategory={setCat} onQuantity={(id,n)=>setCart(c=>({...c,[id]:Math.max(0,Math.min(n,Number(products.find(p=>p.id===id)?.stock_qty||0)))}))}/>}
     <h2 className="max-w-7xl mx-auto px-4 pt-6 text-xl font-bold">{cat||store.storefront_config?.catalog_title||'Produtos'}</h2>
     <main className={`max-w-7xl mx-auto px-4 py-5 grid ${storeCatalogClasses(store.storefront_config).main}`}>
       {shown.map(p=><StoreProductCard key={p.id} product={p} config={store.storefront_config} qty={cart[p.id]||0} onView={()=>setDetail(p)} onQuantity={n=>setCart(c=>({...c,[p.id]:Math.max(0,Math.min(n,Number(p.stock_qty||0)))}))} />)}

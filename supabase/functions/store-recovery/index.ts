@@ -1,0 +1,17 @@
+import {createClient} from 'npm:@supabase/supabase-js@2';
+import {corsHeaders} from 'npm:@supabase/supabase-js@2/cors';
+import {z} from 'npm:zod@3';
+import {validatedOrderLines} from '../_shared/storeCommerce.ts';
+import {marketingPhone} from '../_shared/storeAutomation.ts';
+const json=(v:unknown,status=200)=>new Response(JSON.stringify(v),{status,headers:{...corsHeaders,'Content-Type':'application/json'}});
+const input=z.object({action:z.enum(['save','restore','revoke']),slug:z.string().min(1).max(80),token:z.string().uuid(),phone:z.string().max(30).optional(),name:z.string().max(100).optional(),consent:z.boolean().optional(),items:z.array(z.object({id:z.string().uuid(),qty:z.number().int().min(1).max(10000)})).max(100).optional()});
+Deno.serve(async req=>{if(req.method==='OPTIONS')return new Response('ok',{headers:corsHeaders});if(req.method!=='POST')return json({error:'Método inválido'},405);try{const url=Deno.env.get('SUPABASE_URL');const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');if(!url||!key)return json({error:'Indisponível'},503);const parsed=input.safeParse(await req.json());if(!parsed.success)return json({error:'Dados inválidos'},400);const b=parsed.data;const admin=createClient(url,key);const {data:store}=await admin.from('store_settings').select('user_id').eq('slug',b.slug).eq('is_published',true).maybeSingle();if(!store)return json({error:'Loja indisponível'},404);
+ const {data:existing}=await admin.from('store_abandoned_carts').select('id,user_id,items,status,phone').eq('token',b.token).maybeSingle();if(existing&&existing.user_id!==store.user_id)return json({error:'Carrinho inválido'},400);
+ if(b.action==='restore')return json({items:existing&&existing.status!=='converted'?(existing.items||[]).map((i:any)=>({id:i.id,qty:i.qty})):[]});
+ if(b.action==='revoke'){if(existing){await admin.from('store_abandoned_carts').update({status:'revoked'}).eq('id',existing.id);await admin.from('store_marketing_contacts').update({revoked_at:new Date().toISOString()}).eq('user_id',store.user_id).eq('phone',existing.phone);}return json({ok:true});}
+ const phone=marketingPhone(b.phone);if(!b.consent||phone.length<10||!b.items?.length)return json({error:'Autorização, telefone e produtos são necessários'},400);if(existing&&['converted','processing','sent','revoked','failed'].includes(existing.status))return json({ok:true});
+ const {data:products}=await admin.from('products_services').select('*').eq('user_id',store.user_id).eq('is_active',true).eq('show_in_catalog',true).eq('item_type','product').in('id',b.items.map(i=>i.id));const items=validatedOrderLines(products||[],b.items);const total=items.reduce((s,i)=>s+i.qty*i.unit_price,0);const now=new Date().toISOString();
+ const {data:contact}=await admin.from('store_marketing_contacts').select('revoked_at').eq('user_id',store.user_id).eq('phone',phone).maybeSingle();if(contact?.revoked_at)return json({error:'Este contato cancelou o recebimento de mensagens'},400);
+ const {error:ce}=await admin.from('store_marketing_contacts').upsert({user_id:store.user_id,phone,customer_name:b.name||'',consent_at:now},{onConflict:'user_id,phone'});if(ce)throw ce;
+ const {error}=await admin.from('store_abandoned_carts').upsert({user_id:store.user_id,token:b.token,phone,customer_name:b.name||'',items,total,consent_at:now,last_activity_at:now,status:'active'},{onConflict:'token'});if(error)throw error;return json({ok:true});
+ }catch{return json({error:'Não foi possível salvar a cesta'},400);}});

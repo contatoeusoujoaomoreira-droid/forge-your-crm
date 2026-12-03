@@ -18,6 +18,7 @@ import CreditsBadge from "./automation/CreditsBadge";
 import AgentTemplatesModal, { AgentTemplate } from "./automation/AgentTemplatesModal";
 import CampaignsList from "./automation/CampaignsList";
 import AIProviderSettings from "./automation/AIProviderSettings";
+import StoreCommercialSettings from './automation/StoreCommercialSettings';
 import AgentBuilder from "./automation/AgentBuilder";
 import FlowsBuilder from "./automation/FlowsBuilder";
 import CRMIntelligence from "./automation/CRMIntelligence";
@@ -768,6 +769,7 @@ export default function AutomationHub() {
           <TabsTrigger value="agents"><Bot className="h-4 w-4 mr-1" />Agentes IA</TabsTrigger>
           {showProvidersTab && <TabsTrigger value="aikeys"><KeyRound className="h-4 w-4 mr-1" />Provedores</TabsTrigger>}
           <TabsTrigger value="campaigns"><Megaphone className="h-4 w-4 mr-1" />Campanhas</TabsTrigger>
+          <TabsTrigger value="commerce"><Package className="h-4 w-4 mr-1"/>Automações da loja</TabsTrigger>
           <TabsTrigger value="faq"><HelpCircle className="h-4 w-4 mr-1" />FAQ</TabsTrigger>
           <TabsTrigger value="integrations"><Workflow className="h-4 w-4 mr-1" />Integrações & Triagem</TabsTrigger>
         </TabsList>
@@ -1329,6 +1331,7 @@ export default function AutomationHub() {
         )}
       <TabsContent value="faq"><FAQPanel /></TabsContent>
       <TabsContent value="integrations"><ExternalToolsPanel /></TabsContent>
+      <TabsContent value="commerce"><StoreCommercialSettings/></TabsContent>
         <TabsContent value="campaigns" className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             Campanhas de prospecção
