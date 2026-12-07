@@ -1,3 +1,9 @@
+## Loja Clarita Limpeza
+- [ ] Montar a identidade vermelho/azul/branco e composições com fotos enviadas, sem geração paga.
+- [ ] Cadastrar seis produtos com nomes e medidas dos rótulos, preços provisórios e estoque não inventado na conta indicada.
+- [ ] Verificar a prévia autenticada e leitura dos dados da Clarita, sem alterar outras lojas.
+- [ ] Publicar e receber pedidos: aguarda WhatsApp e confirmação de preços/estoque pelo lojista.
+
 ## Atendimento e produtos opcionais
 - [x] Reunir conexões, triagem e integrações no Atendimento, sem duplicar configurações.
 - [x] Mensagens prontas editáveis sem IA e variações opcionais com SKUs preservados.
