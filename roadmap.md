@@ -1,9 +1,13 @@
+## Escolha de compra e estoque de teste
+- [x] Exibir compra na loja e WhatsApp no catálogo, seções e detalhes de todas as lojas, com prévias equivalentes.
+- [x] Seis produtos da Clarita com 10 a 50 unidades disponíveis; pedido real de teste criado e lido pelo acompanhamento, cancelado depois, com estoque de 50 → 49 → 50 confirmado. Nenhuma mensagem enviada.
+
 ## Loja Clarita Limpeza
 - [x] Montar a identidade vermelho/azul/branco e composições com fotos enviadas, sem geração paga.
 - [x] Cadastrar seis produtos com nomes e medidas dos rótulos, preços provisórios e estoque não inventado na conta indicada.
 - [x] Verificar a prévia autenticada e leitura dos dados da Clarita, sem alterar outras lojas; 12 imagens carregadas, busca e prévia móvel sem transbordamento, 16 testes aprovados.
 - [x] Configurar o WhatsApp provisório (69) 99297-4762 na Clarita.
-- [ ] Publicar e receber pedidos: aguarda confirmação de preços/estoque pelo lojista.
+- [x] Clarita publicada para testes por autorização do lojista; preços provisórios e estoque de teste precisam ser revisados antes de vendas reais.
 
 ## Atendimento e produtos opcionais
 - [x] Reunir conexões, triagem e integrações no Atendimento, sem duplicar configurações.

@@ -36,3 +36,5 @@
 - Product variation controls infer legacy groups and honor an explicit optional flag; disabling variants preserves SKU metadata and never changes stock or prices.
 
 - Use the shared OmniBrand renderer and one generated symbol for website, login and sidebar; derive the favicon and social composition from the same mark to prevent identity drift.
+
+- Product WhatsApp links share a merchant-scoped URL builder across cards and details; preview links never navigate or create orders, so previews stay isolated.

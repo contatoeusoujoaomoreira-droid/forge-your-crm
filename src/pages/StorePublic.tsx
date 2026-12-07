@@ -1,3 +1,4 @@
+import { productWhatsAppUrl } from "@/lib/storeWhatsApp";
 import StorefrontFooter from "@/components/store/StorefrontFooter";
 import StoreHomeSections from "@/components/store/StoreHomeSections";
 import StoreProductGallery from "@/components/store/StoreProductGallery";
@@ -163,7 +164,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
         </div>
       </section>
       <main className={`max-w-7xl mx-auto px-4 py-5 grid ${layoutCls.main}`}>
-        {shown.map(p => <StoreProductCard key={p.id} product={p} config={store.storefront_config} qty={cart[p.id] || 0} onQuantity={qty=>setQty(p.id,qty)} onView={()=>setViewItem(p)} />)}
+        {shown.map(p => <StoreProductCard key={p.id} product={p} config={store.storefront_config} whatsapp={store.whatsapp} qty={cart[p.id] || 0} onQuantity={qty=>setQty(p.id,qty)} onView={()=>setViewItem(p)} />)}
         {shown.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">Nenhum produto encontrado.</p>}
       </main>
 
@@ -247,12 +248,12 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
               {autoPay || (sending && isSvc) ? <p className="text-sm text-muted-foreground">Abrindo o pagamento...</p> : null}
               {viewItem.delivery_type === "digital" && <div className="space-y-2 rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">Produto digital: o acesso chega no seu WhatsApp assim que o pagamento for confirmado.</p><Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /><Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} /><Input type="email" placeholder="Seu e-mail (para entrar na área de membros)" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} /></div>}
               {payError && <p className="text-xs text-destructive">{payError}</p>}
-              {store.infinitepay_enabled && viewItem.price != null && (
-                <Button className="w-full"  disabled={sending || (!isSvc && Number(viewItem.stock_qty)<=0) || (viewItem.delivery_type==="digital" && (!name.trim() || phone.replace(/\D/g,"").length<10 || !/^\S+@\S+\.\S+$/.test(email.trim())))} onClick={() => buyNow(viewItem, isSvc ? 1 : Math.max(1, q))}>{sending ? "Abrindo pagamento..." : isSvc ? "💳 Contratar e pagar agora" : "💳 Comprar agora (Pix ou Cartão)"}</Button>
+              {viewItem.price != null && (
+                <Button className="w-full"  disabled={sending || (!isSvc && Number(viewItem.stock_qty)<=0) || (viewItem.delivery_type==="digital" && (!name.trim() || phone.replace(/\D/g,"").length<10 || !/^\S+@\S+\.\S+$/.test(email.trim())))} onClick={() => buyNow(viewItem, isSvc ? 1 : Math.max(1, q))}>{sending ? "Abrindo pagamento..." : isSvc ? "💳 Contratar e pagar agora" : "Comprar na loja"}</Button>
               )}
               {!isSvc && <Button variant="outline" className="w-full" disabled={q>=Number(viewItem.stock_qty)} onClick={() => { setQty(viewItem.id, q + 1); closeItem(); }}><ShoppingCart className="h-4 w-4 mr-1" />{q > 0 ? `Adicionar mais um (${q} na cesta)` : "Adicionar à cesta"}</Button>}
               {togetherSelection(viewItem,products).length>0&&<section className="border-t border-border pt-3 space-y-2"><h3 className="font-semibold">Compre junto</h3>{togetherSelection(viewItem,products).map(p=><div key={p.id} className="flex items-center gap-2"><span className="flex-1 text-sm">{p.name} · {brl(Number(p.price))}</span><Button variant="outline" size="sm" disabled={Number(p.stock_qty)<=Number(cart[p.id]||0)} onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}><Plus className="h-4 w-4"/></Button></div>)}</section>}
-              <Button variant="ghost" className="w-full" asChild><a href={`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Olá! Tenho interesse em: ${viewItem.name}`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Falar no WhatsApp</a></Button>
+              {productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) && <Button variant="outline" className="w-full text-primary border-primary" asChild><a href={productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) || undefined} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Comprar no WhatsApp</a></Button>}
             </div>); })()}
         </DialogContent>
       </Dialog>
