@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import OmniBrand from "@/components/OmniBrand";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
   LogOut, LayoutDashboard, BarChart3,
@@ -235,10 +236,7 @@ const Dashboard = () => {
         className={`fixed left-0 top-0 bottom-0 z-40 flex flex-col border-r border-border bg-sidebar transition-transform duration-200 md:translate-x-0 pb-20 md:pb-0 ${mobileSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
         <div className="flex h-14 items-center justify-between px-4 border-b border-sidebar-border">
           {!sidebarCollapsed && (
-            <a href="/" className="text-lg font-bold tracking-tight">
-              <span className="text-gradient-lime">Omni</span>{" "}
-              <span className="text-sidebar-accent-foreground">Builder</span>
-            </a>
+            <a href="/" aria-label="Omni Builder CRM"><OmniBrand className="text-xs" /></a>
           )}
           <Button variant="ghost" size="icon" onClick={() => setSidebarCollapsed(!sidebarCollapsed)} className="h-8 w-8 text-sidebar-foreground hover:text-sidebar-accent-foreground">
             {sidebarCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}

@@ -2,7 +2,7 @@
 - [x] Reunir conexões, triagem e integrações no Atendimento, sem duplicar configurações.
 - [x] Mensagens prontas editáveis sem IA e variações opcionais com SKUs preservados.
 - [x] Atualizar descrições e remover compartilhamento antigo.
-- [ ] Substituir logo e imagem social: aguarda arquivo original atualizado do usuário.
+- [x] Logo OB azul-marinho/violeta aplicada ao site, login e sidebar; favicon e imagem social 1200×630 com endereço público verificado.
 - [x] Navegação autenticada verificada em 390/954/1920px sem salvar dados; 28 testes aprovados.
 
 # Evolução da loja e blueprint operacional

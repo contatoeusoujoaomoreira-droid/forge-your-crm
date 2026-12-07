@@ -1,5 +1,6 @@
 import { MessageCircle, Store, Bot, CreditCard, ShoppingBag, Wallet, Workflow, Users, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import OmniBrand from "@/components/OmniBrand";
 import ThemeToggle from "@/components/ThemeToggle";
 import { Link } from "react-router-dom";
 
@@ -33,7 +34,7 @@ const Index = () => (
   <div className="min-h-screen bg-background text-foreground">
     <nav className="fixed inset-x-0 top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between gap-3">
-        <a href="/" className="text-xl font-bold"><span className="text-gradient-lime">Omni</span> Builder</a>
+        <a href="/" aria-label="Omni Builder CRM" className="shrink-0"><OmniBrand className="text-sm sm:text-base" /></a>
         <div className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
           <a href="#recursos" className="hover:text-foreground">Recursos</a>
           <a href="#para-quem" className="hover:text-foreground">Para quem</a>
@@ -42,7 +43,7 @@ const Index = () => (
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <Button asChild variant="ghost" size="sm"><Link to="/auth">Entrar</Link></Button>
-          <WhatsButton label="Falar conosco" size="sm" />
+          <div className="hidden sm:block"><WhatsButton label="Falar conosco" size="sm" /></div>
         </div>
       </div>
     </nav>
@@ -100,7 +101,7 @@ const Index = () => (
 
     <footer className="border-t border-border py-10">
       <div className="container flex flex-col items-center justify-between gap-4 text-sm text-muted-foreground md:flex-row">
-        <span><span className="font-bold text-gradient-lime">Omni</span> <span className="font-bold text-foreground">Builder</span> — CRM, loja virtual e IA de vendas.</span>
+        <div className="flex flex-col gap-2 items-center md:items-start"><OmniBrand /><span>CRM, loja virtual e IA de vendas.</span></div>
         <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp: (49) 99837-2865</a>
       </div>
     </footer>

@@ -9,6 +9,7 @@ import { Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { useAuth } from "@/contexts/AuthContext";
+import OmniBrand from "@/components/OmniBrand";
 import ThemeToggle from "@/components/ThemeToggle";
 
 const Auth = () => {
@@ -94,7 +95,7 @@ const Auth = () => {
         <div className="surface-card rounded-xl p-8">
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold">
-              <span className="text-gradient-lime">Omni</span> <span className="text-foreground">Builder CRM</span>
+              <OmniBrand className="text-xl" />
             </h1>
             <p className="text-muted-foreground mt-2 text-sm">
               {mode === "forgot" ? "Recuperar senha" : "Sua plataforma all-in-one de CRM, automação e vendas"}
