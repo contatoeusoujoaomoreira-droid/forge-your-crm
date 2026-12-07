@@ -29,12 +29,13 @@ export default function StorePromotions({ config, setConfig }: { config: any; se
   useEffect(() => { void load(); }, [user?.id]);
 
   const addCoupon = async () => {
+    if (!user) return;
     const code = form.code.trim().toUpperCase().replace(/\s+/g, "");
     const value = Number(form.discount_value);
     if (!/^[A-Z0-9_-]{3,40}$/.test(code)) return toast.error("Use de 3 a 40 letras ou números no código.");
     if (!(value > 0) || (form.discount_type === "percent" && value > 100)) return toast.error("Informe um desconto válido.");
     const { error } = await supabase.from("store_coupons").insert({
-      user_id: user!.id, code, discount_type: form.discount_type, discount_value: value,
+      user_id: user.id, code, discount_type: form.discount_type, discount_value: value,
       min_order: Math.max(0, Number(form.min_order) || 0), max_uses: form.max_uses ? Math.max(1, Math.floor(Number(form.max_uses))) : null,
       expires_at: form.expires_at ? new Date(form.expires_at + "T23:59:59").toISOString() : null,
     });

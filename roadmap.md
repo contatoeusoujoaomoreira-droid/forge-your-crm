@@ -1,4 +1,13 @@
 # Evolução da loja e blueprint operacional
+## Reorganização dos documentos de engenharia
+- [x] Manter cinco pilares e separar operação, aparência e configurações sem duplicar telas.
+- [x] Campos fiscais de produtos/pedidos e layouts 58/80 mm, romaneio e autoimpressão opcional com painel aberto.
+- [x] Alertas sintéticos com quatro sons e infraestrutura Web Push por eventos, sem checagens permanentes de pedidos.
+- [x] Catálogo universal, auditoria cega, fornecedores/compras com custo médio, pedidos/expedição e relatórios por canal, pagamento e curva ABC.
+- [x] 113 testes aprovados; compra, auditoria, pedido, campos fiscais, despacho, entrega e relatório verificados com conta de teste; navegação móvel sem transbordamento.
+- [ ] Validar impressão física e silenciosa: depende de impressora e computador configurado pelo lojista.
+- [ ] Emissão fiscal autorizada: depende de fornecedor fiscal, credenciais e certificado; os campos atuais não emitem NFC-e.
+
 ## Migração econômica das automações
 - [x] Conectar Inngest para esperar fora do Cloud.
 - [ ] Substituir a recuperação fixa por evento de carrinho com prazo configurável (padrão de 5 minutos), cancelamento e envio isolado.
@@ -13,12 +22,12 @@
 - [x] PDV com F2/F4/Esc, identificação por telefone, recibos 58/80 mm e PDF pelo navegador; usuário informou não ter impressora, sem integração ESC/POS nesta etapa.
 - [x] Segmentação RFM, indicadores de recompra/LTV e exportação CSV segura.
 - [x] Caixa com abertura, suprimento, sangria, conferência e fechamento serializado; DRE com despesas reais e custo histórico, sem truncar o histórico carregado.
-- [x] Automações da loja em Atendimento → Robôs IA & Campanhas e Ajustes da Loja: habilitar/desabilitar, conexão, dias/horários, limite diário e textos por regra.
+- [x] Automações comerciais organizadas em Omni Vendas → Recuperação e clientes; agentes e campanhas separados em Atendimento.
 - [x] Recuperação autorizada de carrinho, aniversário e inatividade com cancelamento por PARAR, deduplicação e proteção contra execuções concorrentes; envios permanecem desativados até configuração do lojista.
 - [x] Agente recebe histórico de compras e coleta endereço/entrega, aplicando regras de preço e frete compartilhadas.
 - [x] Agendamento protegido a cada 10 minutos (144 checagens/dia) substitui o agendamento antigo sem autenticação; execução HTTP 200 verificada.
 - [x] 78 testes aprovados; venda, estoque, caixa, etapas, identificação por telefone, configurações, recuperação e acompanhamento verificados na conta conectada; dados de teste removidos e aparência original preservada.
-- [ ] Notificações push com navegador fechado: ainda não implementadas; precisam de assinatura de um dispositivo real para validar entrega, diferente do aviso atual com painel aberto.
+- [ ] Validar entrega Web Push com navegador fechado: infraestrutura implementada, depende de assinatura e permissão de um dispositivo real.
 - [ ] Validar envio comercial e resposta do agente no WhatsApp: aguarda número próprio autorizado para teste; não disparar mensagens a clientes existentes.
 - [ ] Validar confirmação de uma transação InfinitePay nova: aguarda pagamento real autorizado; nenhum valor cobrado nesta etapa.
 

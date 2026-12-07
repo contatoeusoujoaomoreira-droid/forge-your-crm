@@ -316,3 +316,13 @@
     border-radius: 999px;
   }
 }
+
+@media print {
+  body:has(.sales-report) { --background: 0 0% 100%; --foreground: 0 0% 0%; --muted-foreground: 0 0% 25%; --border: 0 0% 70%; }
+  body:has(.sales-report) aside, body:has(.sales-report) header,
+  body:has(.sales-report) nav, body:has(.sales-report) main ~ div { display: none !important; }
+  body:has(.sales-report) main { margin: 0 !important; }
+  .sales-report { width: 100%; break-inside: auto; }
+  .sales-report, .sales-report * { color: hsl(var(--foreground)) !important; }
+  .sales-report tr { break-inside: avoid; }
+}

@@ -56,7 +56,7 @@ const DNS_INSTRUCTIONS = [
 const CF_TARGET = "cname.omnibuildercrm.online";
 const cnameName = (domain: string) => { const parts = domain.split("."); const br = /\.(com|net|org|art|blog|eco|edu|gov|ind|inf|log|med|nom|wiki)\.br$/.test(domain); const base = br ? 3 : 2; return parts.length > base ? parts.slice(0, parts.length - base).join(".") : "@"; };
 
-const SettingsPage = () => {
+const SettingsPage = ({view="account"}:{view?:"account"|"domains"|"team"}) => {
   const { user } = useAuth();
   const [domains, setDomains] = useState<Domain[]>([]);
   const [projects, setProjects] = useState<ProjectOption[]>([]);
@@ -98,10 +98,9 @@ const SettingsPage = () => {
   };
 
   useEffect(() => {
-    fetchDomains();
-    fetchProjects();
-    fetchProfile();
-  }, [user]);
+    if(view==="domains"){fetchDomains();fetchProjects();}
+    if(view==="account")fetchProfile();
+  }, [user,view]);
 
   const handleSaveName = async () => {
     if (!user) return;
@@ -197,7 +196,7 @@ const SettingsPage = () => {
   return (
     <div className="space-y-8 max-w-4xl">
       {/* Account info */}
-      <section className="space-y-4">
+      {view === "account" && <section className="space-y-4">
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2"><UserIcon className="h-5 w-5 text-primary" /> Minha conta</h2>
           <p className="text-sm text-muted-foreground mt-1">Atualize seus dados de acesso e identificação.</p>
@@ -247,17 +246,17 @@ const SettingsPage = () => {
           </div>
         )}
         <RequestCreditsModal open={showReqCredits} onOpenChange={setShowReqCredits} />
-      </section>
+      </section>}
 
       {/* Team Members */}
-      <TeamMembersSection />
+      {view === "team" && <TeamMembersSection />}
 
       {/* Domains Section */}
-      <section className="space-y-4">
+      {view === "domains" && <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2"><Globe className="h-5 w-5 text-primary" /> Domínios próprios</h2>
-            <p className="text-sm text-muted-foreground mt-1">Use seu domínio (ex: minhaloja.com.br) ou subdomínio (ex: loja.minhaloja.com.br). Ele abre sua Loja Virtual, a Área de Membros (/membros) e o acompanhamento de pedidos.</p>
+            <p className="text-sm text-muted-foreground mt-1">Use seu domínio (ex: minhaloja.com.br) ou subdomínio (ex: loja.minhaloja.com.br). Ele abre sua Loja Virtual e o acompanhamento de pedidos.</p>
           </div>
           <Button size="sm" onClick={() => setShowAddDomain(!showAddDomain)}><Plus className="h-4 w-4 mr-1" /> Adicionar</Button>
         </div>
@@ -339,7 +338,6 @@ const SettingsPage = () => {
                   <div className="flex-1 text-[11px] text-muted-foreground space-y-0.5">
                     <p className="text-[10px] uppercase tracking-wider font-bold mb-1">Ligado à sua Loja Virtual</p>
                     <p>Loja: <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{d.domain}</a></p>
-                    <p>Área de membros: <a href={`https://${d.domain}/membros`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">{d.domain}/membros</a></p>
                     <p>Acompanhar pedido: {d.domain}/?pedido=...</p>
                   </div>
                 </div>
@@ -364,7 +362,7 @@ const SettingsPage = () => {
             ))}
           </div>
         )}
-      </section>
+      </section>}
     </div>
   );
 };

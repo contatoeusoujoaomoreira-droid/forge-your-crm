@@ -6,6 +6,7 @@ export type AuditProduct = {
   unit?: string | null;
   stock_qty: number | string;
   item_type?: string | null;
+  cost_price?: number | null;
 };
 
 export type AuditLine = {
@@ -48,3 +49,6 @@ export function setAuditCount(lines: AuditLine[], productId: string, value: numb
 
 export const auditDifference = (line: Pick<AuditLine, "expected" | "counted">) =>
   Number((line.counted - line.expected).toFixed(4));
+
+export function auditLoss(lines:AuditLine[]):number {return Math.round(lines.reduce((sum,line)=>sum+Math.max(0,line.expected-line.counted)*Number(line.product.cost_price||0),0)*100)/100;}
+export function auditReasonRequired(lines:AuditLine[]):boolean {return lines.some(line=>line.expected!==line.counted);}

@@ -1,0 +1,30 @@
+import qrcode from 'qrcode-generator';
+import { validSefazUrl, type OrderFiscal } from '../../supabase/functions/_shared/fiscalFields';
+export type ReceiptOrder = OrderFiscal & { order_no:string;customer_name:string;customer_phone?:string|null;customer_document?:string|null;address?:string|null;notes?:string|null;channel?:string;payment_status?:string;items:{qty:number;name:string;unit_price:number;sku?:string;unit?:string;variant?:string}[];subtotal:number;delivery_fee:number;total:number;created_at?:string;discount?:number;payment_method?:string;paid?:number|null;troco?:number|null };
+export type ReceiptDetails = { kind?:'receipt'|'packing';company?:{legal_name?:string;cnpj?:string;state_registration?:string;address?:string;city?:string;state?:string};whatsapp?:string };
+const esc=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]||c));
+const money=(value:number)=>Number(value||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+export function receiptHtml(o:ReceiptOrder,name='Pedido',paper:'58'|'80'='80',details:ReceiptDetails={}):string {
+ const company=details.company||{};
+ const rows=o.items.map(i=>`<tr><td>${esc(i.qty)}</td><td>${esc(i.name)}${i.sku?`<small>SKU: ${esc(i.sku)}</small>`:''}${i.variant?`<small>${esc(i.variant)}</small>`:''}</td><td class="amount">${money(i.unit_price)}</td><td class="amount">${money(i.unit_price*i.qty)}</td></tr>`).join('');
+ let fiscal='';
+ if(o.fiscal_access_key){let qr='';if(o.fiscal_qr_url&&validSefazUrl(o.fiscal_qr_url)){const code=qrcode(0,'M');code.addData(o.fiscal_qr_url);code.make();qr=code.createSvgTag({cellSize:2,margin:4,scalable:true});}
+  fiscal=`<hr><p class="center"><b>Dados fiscais informados</b></p><p>Número: ${esc(o.fiscal_number)} · Série: ${esc(o.fiscal_series)}<br>Protocolo: ${esc(o.fiscal_protocol)}</p><p class="key">Chave: ${esc(o.fiscal_access_key)}</p>${qr?`<div class="qr">${qr}</div><p class="center">Consulta na Fazenda</p>`:''}`;}
+ return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Pedido #${esc(o.order_no)}</title><style>
+ :root{--receipt-paper:#fff;--receipt-ink:#000}*{box-sizing:border-box}body{background:var(--receipt-paper);color:var(--receipt-ink);font-family:'Courier New',monospace;font-size:${paper==='58'?'10':'11'}px;line-height:1.25;width:${paper}mm;max-width:100%;padding:2mm;margin:0 auto}h1{font-size:22px;margin:6px 0}h2{font-size:15px;margin:4px 0}.center{text-align:center}p{margin:5px 0;overflow-wrap:anywhere}table{width:100%;border-collapse:collapse;table-layout:fixed}th{text-align:left;font-size:9px}td{padding:3px 1px;vertical-align:top;overflow-wrap:anywhere}th:first-child{width:8%}th:nth-child(2){width:46%}th:nth-child(3),th:nth-child(4){width:23%}.amount{text-align:right;white-space:normal}small{display:block;font-size:9px}hr{border:0;border-top:1px dashed var(--receipt-ink);margin:6px 0}.totals p{display:flex;justify-content:space-between;gap:3mm}.qr{width:32mm;max-width:100%;margin:4px auto}.qr svg{width:100%;height:auto}.key{overflow-wrap:anywhere}button{width:100%;padding:10px;margin-top:12px}tr{break-inside:avoid}
+ @media print{@page{size:${paper}mm auto;margin:0}html,body{width:${paper}mm;margin:0;padding:0}body{padding:2mm}.no-print{display:none!important}}
+ </style></head><body><h2 class="center">${esc(name)}</h2>${company.legal_name?`<p class="center">${esc(company.legal_name)}</p>`:''}${company.cnpj?`<p class="center">CNPJ: ${esc(company.cnpj)} · IE: ${esc(company.state_registration||'Não informada')}</p>`:''}${company.address?`<p class="center">${esc(company.address)} ${esc(company.city)} ${esc(company.state)}</p>`:''}${details.whatsapp?`<p class="center">WhatsApp: ${esc(details.whatsapp)}</p>`:''}
+ <hr><p class="center">${details.kind==='packing'?'ROMANEIO DE SEPARAÇÃO':'COMPROVANTE DE VENDA'}</p><h1 class="center">PEDIDO #${esc(o.order_no)}</h1><p class="center">${new Date(o.created_at||Date.now()).toLocaleString('pt-BR')}</p><p>Origem: ${esc(({loja:'Loja virtual',whatsapp:'WhatsApp / IA',balcao:'PDV / Balcão',manual:'Manual'} as Record<string,string>)[o.channel||'']||o.channel||'—')}</p>
+ <hr><p>Cliente: ${esc(o.customer_name)}${o.customer_phone?`<br>Telefone: ${esc(o.customer_phone)}`:''}${o.customer_document?`<br>CPF/CNPJ: ${esc(o.customer_document)}`:''}<br>${o.address?'Entrega: '+esc(o.address):'Retirada no local'}</p><hr>
+ <table><thead><tr><th>Qtd</th><th>Produto / grade</th><th>Un.</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><hr>
+ <div class="totals"><p><span>Subtotal</span><span>${money(o.subtotal)}</span></p>${Number(o.discount)>0?`<p><span>Desconto</span><span>-${money(Number(o.discount))}</span></p>`:''}<p><span>Entrega</span><span>${money(o.delivery_fee)}</span></p><p><b>TOTAL</b><b>${money(o.total)}</b></p></div>
+ <hr><p>Pagamento: ${esc(o.payment_method||'A combinar')}<br>Status: ${esc(o.payment_status||'Não informado')}</p>${o.paid!=null?`<p>Recebido: ${money(o.paid)}</p>`:''}${o.troco!=null?`<p>Troco: ${money(o.troco)}</p>`:''}${o.notes?`<hr><p>Observações: ${esc(o.notes)}</p>`:''}${fiscal}<hr><p class="center">Documento sem valor fiscal</p><button class="no-print" onclick="window.print()">Imprimir / Salvar PDF</button></body></html>`;
+}
+export function printReceipt(o:ReceiptOrder,storeName?:string,paper:'58'|'80'='80',autoPrint=false,details:ReceiptDetails={}) {
+ const html=receiptHtml(o,storeName,paper,details);
+ if(autoPrint){
+  const frame=document.createElement('iframe');frame.title='Impressão do pedido';frame.hidden=true;
+  frame.onload=()=>{const win=frame.contentWindow;if(!win)return;win.onafterprint=()=>frame.remove();win.focus();win.print();};
+  frame.srcdoc=html;document.body.appendChild(frame);
+ }else {const win=window.open('','_blank','width=400,height=720');if(!win)throw new Error('O navegador bloqueou a janela de impressão.');win.document.write(html);win.document.close();}
+}

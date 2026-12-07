@@ -7,10 +7,10 @@ import { Button } from "@/components/ui/button";
 import ThemeToggle from "@/components/ThemeToggle";
 import {
   LogOut, LayoutDashboard, BarChart3,
-  Globe, FileQuestion, ChevronLeft, ChevronRight, Settings,
+  Globe, FileQuestion, ChevronLeft, ChevronRight, ChevronDown, Settings,
   FileText, Calendar, ShoppingCart, Shield, Users, Bell, X,
   MessageCircle, Zap, Upload, ListChecks, CheckCircle2, Menu, Target, Package, Boxes, ClipboardList,
-  GraduationCap } from "lucide-react";
+  GraduationCap, Wallet, Percent, RotateCcw, Printer, FileCheck, Truck, Palette } from "lucide-react";
 import { useUserPlan, PLAN_DEFINITIONS } from "@/hooks/useUserPlan";
 import { Badge } from "@/components/ui/badge";
 import LeadImporter from "@/components/dashboard/automation/LeadImporter";
@@ -29,25 +29,49 @@ import AutomationHub from "@/components/dashboard/AutomationHub";
 import OrdersCenter from "@/components/dashboard/operations/OrdersCenter";
 import StockPage from "@/components/dashboard/operations/StockPage";
 import PosPage from "@/components/dashboard/operations/PosPage";
-import {useOperationalAlerts} from "@/components/dashboard/operations/OrderAlerts";
+import OrderAlerts, {useOperationalAlerts} from "@/components/dashboard/operations/OrderAlerts";
+import CashFinance from "@/components/dashboard/operations/CashFinance";
+import PrintSettings from "@/components/dashboard/operations/PrintSettings";
+import SupplierPurchases from "@/components/dashboard/operations/SupplierPurchases";
+import DispatchPage from "@/components/dashboard/operations/DispatchPage";
+import SalesReports from "@/components/dashboard/operations/SalesReports";
+import {disableStorePush} from "@/lib/storePush";
 import TrackingDashboard from "@/components/dashboard/TrackingDashboard";
 import RequestCreditsModal from "@/components/dashboard/RequestCreditsModal";
 
 const allTabs = [
+  { id: "reports", label: "Relatórios de vendas", icon: FileText, group: "crm" },
+  { id: "campaigns", label: "Disparos e campanhas", icon: Zap, group: "tools" },
+  { id: "connections", label: "Conexões WhatsApp", icon: MessageCircle, group: "system" },
+  { id: "integrations", label: "APIs e integrações", icon: Globe, group: "system" },
+  { id: "domains", label: "Domínios próprios", icon: Globe, group: "system" },
+  { id: "team", label: "Equipe e acessos", icon: Users, group: "system" },
   { id: "analytics", label: "Visão Geral", icon: BarChart3, group: "crm" },
   { id: "tracking", label: "Rastreador", icon: Target, group: "crm" },
   { id: "crm", label: "Funil", icon: LayoutDashboard, group: "crm" },
   { id: "clients", label: "Base de Clientes", icon: Users, group: "crm" },
   { id: "import", label: "Importar Contatos", icon: Upload, group: "crm" },
   { id: "imported", label: "Listas Importadas", icon: CheckCircle2, group: "crm" },
-  { id: "products", label: "Catálogo", icon: Package, group: "ops" },
-  { id: "stock", label: "Estoque", icon: Boxes, group: "ops" },
+  { id: "products", label: "Produtos e grades", icon: Package, group: "ops" },
+  { id: "stock", label: "Estoque e auditoria", icon: Boxes, group: "ops" },
   { id: "orders", label: "Pedidos", icon: ClipboardList, group: "ops" },
   { id: "pos", label: "PDV Balcão", icon: ShoppingCart, group: "ops" },
-  { id: "store", label: "Ajustes da Loja", icon: ShoppingCart, group: "sales" },
-  { id: "automation", label: "Robôs IA & Campanhas", icon: Zap, group: "tools" },
+  { id: "store", label: "Minha loja virtual", icon: Palette, group: "sales" },
+  { id: "dispatch", label: "Entregas e expedição", icon: Truck, group: "ops" },
+  { id: "purchases", label: "Fornecedores e compras", icon: Package, group: "ops" },
+  { id: "finance", label: "Caixa e DRE", icon: Wallet, group: "ops" },
+  { id: "promotions", label: "Cupons e promoções", icon: Percent, group: "sales" },
+  { id: "recovery", label: "Recuperação e clientes", icon: RotateCcw, group: "sales" },
+  { id: "rfm", label: "Inteligência RFM", icon: BarChart3, group: "crm" },
+  { id: "company", label: "Dados da empresa", icon: FileText, group: "system" },
+  { id: "alerts", label: "Alertas e sons", icon: Bell, group: "system" },
+  { id: "printing", label: "Impressoras e layouts", icon: Printer, group: "system" },
+  { id: "fiscal", label: "Fiscal e NFC-e", icon: FileCheck, group: "system" },
+  { id: "commerce", label: "Pagamentos e canais", icon: Globe, group: "system" },
+  { id: "order-messages", label: "Mensagens de pedidos", icon: MessageCircle, group: "system" },
+  { id: "automation", label: "Agentes IA", icon: Zap, group: "tools" },
   { id: "chat", label: "Inbox WhatsApp", icon: MessageCircle, group: "comms" },
-  { id: "settings", label: "Minha Conta & Conexões", icon: Settings, group: "system" },
+  { id: "settings", label: "Minha conta", icon: Settings, group: "system" },
   { id: "admin", label: "Super Admin", icon: Shield, group: "system" },
 ] as const;
 
@@ -55,11 +79,11 @@ type Tab = (typeof allTabs)[number]["id"];
 
 // 5 pilares: cada um agrupa abas existentes (links antigos ?tab=... continuam funcionando).
 const pillars = [
-  { id: "painel", label: "Painel", icon: BarChart3, tabs: ["analytics", "tracking"] },
-  { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "automation"] },
-  { id: "crm", label: "CRM & Clientes", icon: Users, tabs: ["crm", "clients", "import", "imported"] },
-  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "pos", "products", "stock", "store"] },
-  { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "admin"] },
+  { id: "painel", label: "Painel", icon: BarChart3, tabs: ["analytics", "reports", "tracking"] },
+  { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "automation", "campaigns"] },
+  { id: "crm", label: "CRM & Clientes", icon: Users, tabs: ["crm", "clients", "rfm", "import", "imported"] },
+  { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "dispatch", "pos", "products", "stock", "purchases", "finance", "promotions", "recovery", "store"] },
+  { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "company", "connections", "team", "alerts", "printing", "fiscal", "commerce", "order-messages", "domains", "integrations", "admin"] },
 ] as const;
 
 interface Notification {
@@ -74,7 +98,7 @@ interface Notification {
 
 const Dashboard = () => {
   const { user, signOut, isSuperAdmin, userPermissions } = useAuth();
-  useOperationalAlerts();
+  const operational = useOperationalAlerts();
   const planInfo = useUserPlan();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -142,14 +166,15 @@ const Dashboard = () => {
     setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
   };
 
-  const handleSignOut = async () => { await signOut(); navigate("/"); };
+  const handleSignOut = async () => { try { await disableStorePush(); } catch {} await signOut(); navigate("/"); };
 
   // Super admin vê tudo; demais contas veem apenas o que o super admin liberou.
   const tabs = allTabs.filter(tab => {
     if (tab.id === "admin") return isSuperAdmin;
     if (isSuperAdmin) return true;
-    if (tab.id === "settings") return true;
-    return !!userPermissions && userPermissions[tab.id] === true;
+    if (["settings", "alerts", "printing", "domains", "team"].includes(tab.id)) return true;
+    const inherited: Record<string,string> = {reports:"analytics",campaigns:"automation",connections:"automation",integrations:"automation",domains:"settings",team:"settings",dispatch:"orders",purchases:"stock",finance:"pos",promotions:"store",recovery:"store",rfm:"clients",company:"store",fiscal:"store",commerce:"store","order-messages":"store"};
+    return !!userPermissions && userPermissions[inherited[tab.id] || tab.id] === true;
   });
 
   const viewTab: Tab = tabs.some((t) => t.id === activeTab) ? activeTab : "settings";
@@ -220,11 +245,17 @@ const Dashboard = () => {
             const Icon = p.icon;
             const active = activePillar?.id === p.id;
             return (
-              <button key={p.id} onClick={() => { setActiveTab(p.visible[0].id); setMobileSidebarOpen(false); }}
-                className={`flex items-center gap-3 w-full rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-sidebar-accent text-lime" : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"} ${sidebarCollapsed ? "justify-center px-2" : ""}`}>
-                <Icon className="h-4 w-4 shrink-0" />
-                {!sidebarCollapsed && <span>{p.label}</span>}
-              </button>
+              <div key={p.id} className="space-y-1">
+                <Button variant="ghost" onClick={() => { setActiveTab(active ? viewTab : p.visible[0].id); }} title={p.label}
+                  className={`flex items-center gap-3 w-full justify-start rounded-md px-3 py-2.5 text-sm h-auto ${active ? "bg-sidebar-accent text-primary" : "text-sidebar-foreground"} ${sidebarCollapsed ? "justify-center px-2" : ""}`}>
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!sidebarCollapsed && <><span className="flex-1 text-left">{p.label}</span>{active ? <ChevronDown className="h-3 w-3"/> : <ChevronRight className="h-3 w-3"/>}</>}
+                </Button>
+                {active && !sidebarCollapsed && <div className="ml-4 pl-2 border-l border-sidebar-border space-y-0.5 pb-3">
+                  {p.visible.map(tab => {const ChildIcon=tab.icon;const count=tab.id==='orders'?operational.pending:0;return <Button key={tab.id} variant="ghost" onClick={()=>{setActiveTab(tab.id);setMobileSidebarOpen(false);}} className={`h-auto min-h-9 w-full justify-start gap-2 px-2 py-2 text-xs whitespace-normal text-left ${viewTab===tab.id?'bg-sidebar-accent text-primary':'text-sidebar-foreground'}`}><ChildIcon className="h-3.5 w-3.5 shrink-0"/><span className="flex-1">{tab.label}</span>{count>0&&<Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{count}</Badge>}</Button>;})}
+                </div>}
+              </div>
+
             );
           })}
         </nav>
@@ -325,35 +356,42 @@ const Dashboard = () => {
 
         <div className="max-w-full overflow-x-hidden p-3 pb-24 sm:p-6 sm:pb-24 md:pb-6">
           {activePillar && activePillar.visible.length > 1 && (
-            <div className="mb-5 flex gap-1 overflow-x-auto border-b border-border">
-              {activePillar.visible.map((t) => {
-                const Icon = t.icon;
-                const on = viewTab === t.id;
-                return (
-                  <button key={t.id} onClick={() => setActiveTab(t.id)}
-                    className={`flex items-center gap-2 whitespace-nowrap px-3 py-2 text-sm border-b-2 -mb-px transition-colors ${on ? "border-primary text-foreground font-medium" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
-                    <Icon className="h-4 w-4" />{t.label}
-                  </button>
-                );
-              })}
-            </div>
+            <div className="mb-5 md:hidden"><select aria-label="Página do módulo" className="h-10 w-full border border-input rounded-md bg-background px-3 text-sm" value={viewTab} onChange={e=>setActiveTab(e.target.value as Tab)}>{activePillar.visible.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}</select></div>
           )}
           <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
             {viewTab === "crm" && <CRMKanban focusLeadId={focusLeadId || undefined} />}
-            {viewTab === "clients" && <div className="space-y-8"><StoreCustomers /><CRMClients /></div>}
+            {viewTab === "clients" && <CRMClients />}
+            {viewTab === "rfm" && <StoreCustomers />}
             {viewTab === "import" && <LeadImporter onShowImported={() => setActiveTab("imported")} />}
             {viewTab === "imported" && <ImportedListsViewer />}
             {viewTab === "chat" && <InboxPage />}
             {viewTab === "analytics" && <Analytics />}
+            {viewTab === "reports" && <SalesReports />}
             {viewTab === "tracking" && <TrackingDashboard />}
             
             
             {viewTab === "products" && <ProductsPage />}
             {viewTab === "store" && <StoreSettings />}
+            {viewTab === "finance" && <CashFinance />}
+            {viewTab === "dispatch" && <DispatchPage />}
+            {viewTab === "purchases" && <SupplierPurchases />}
+            {viewTab === "promotions" && <StoreSettings view="promotions"/>}
+            {viewTab === "recovery" && <StoreSettings view="recovery"/>}
+            {viewTab === "company" && <StoreSettings view="company"/>}
+            {viewTab === "commerce" && <StoreSettings view="commerce"/>}
+            {viewTab === "order-messages" && <StoreSettings view="messages"/>}
+            {viewTab === "fiscal" && <StoreSettings view="fiscal"/>}
+            {viewTab === "alerts" && <OrderAlerts />}
+            {viewTab === "printing" && <PrintSettings />}
             {viewTab === "orders" && <OrdersCenter />}
             {viewTab === "stock" && <StockPage />}
             {viewTab === "pos" && <PosPage />}
-            {viewTab === "automation" && <AutomationHub />}
+            {viewTab === "automation" && <AutomationHub key="agents" view="agents"/>}
+            {viewTab === "campaigns" && <AutomationHub key="campaigns" view="campaigns"/>}
+            {viewTab === "connections" && <AutomationHub key="connections" view="connections"/>}
+            {viewTab === "integrations" && <AutomationHub key="integrations" view="integrations"/>}
+            {viewTab === "domains" && <SettingsPage view="domains"/>}
+            {viewTab === "team" && <SettingsPage view="team"/>}
             {viewTab === "settings" && <SettingsPage />}
             {viewTab === "admin" && <SuperAdminPanel />}
           </motion.div>

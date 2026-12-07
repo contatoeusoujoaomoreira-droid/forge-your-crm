@@ -14,9 +14,11 @@ import { STORE_IMAGE_ACCEPT, validateStoreImage } from "@/lib/storeAppearance";
 import { toast } from "sonner";
 import CatalogImporter from "./CatalogImporter";
 import ProductOptionsEditor from './ProductOptionsEditor';
+import ProductFiscalFields from './ProductFiscalFields';
+import { validateProductFiscal, type ProductFiscal } from '../../../../supabase/functions/_shared/fiscalFields';
 import { Plus, Upload, FileCode, Download, Pencil, Trash2, Package, AlertTriangle, Search, Webhook, History, Link2, Copy } from "lucide-react";
 
-export type Product = {
+export type Product = ProductFiscal & {
   id?: string;
   name: string;
   sku: string | null;
@@ -39,7 +41,7 @@ export type Product = {
   metadata?: any;
 };
 
-const UNITS = ["un", "cx", "fardo", "kg", "L", "galão", "pct"];
+const UNITS = ["un", "par", "kit", "cx", "fardo", "kg", "g", "L", "ml", "m", "m²", "galão", "pct"];
 const SERVICE_UNITS = ["serviço", "hora", "sessão", "projeto", "mês", "pacote", "diária"];
 const empty: Product = {
   name: "", sku: null, barcode: null, category: null, description: null, unit: "un",
@@ -98,6 +100,8 @@ export default function ProductsPage() {
   const save = async () => {
     if (!user || !edit) return;
     if (!edit.name.trim()) { toast.error("Informe o nome do produto"); return; }
+    const fiscalError = validateProductFiscal(edit);
+    if (fiscalError) return toast.error(fiscalError);
     setSaving(true);
     const payload: any = { ...edit, user_id: user.id, sku: edit.sku?.trim() || null, brand: edit.brand?.trim() || null, category: edit.category?.trim() || null, price_label: null };
     delete payload.id;
@@ -172,7 +176,10 @@ export default function ProductsPage() {
       wholesale_min_qty: num(pick(r, "qtd minima atacado", "qtd mínima atacado", "minimo atacado")),
       stock_qty: num(pick(r, "estoque", "stock", "quantidade")) ?? 0,
       low_stock_threshold: num(pick(r, "estoque minimo", "estoque mínimo")) ?? 0,
-      images: String(pick(r, "foto", "imagem", "image")).trim() ? [String(pick(r, "foto", "imagem", "image")).trim()] : [],
+      ncm: String(pick(r, "ncm")).replace(/\D/g, "") || null,
+      cfop: String(pick(r, "cfop")).replace(/\D/g, "") || null,
+      csosn: String(pick(r, "csosn")).replace(/\D/g, "") || null,
+      images: [],
     }));
     await upsertMany(mapped, false);
   };
@@ -188,6 +195,8 @@ export default function ProductsPage() {
         name: g(p, "xProd"),
         sku: g(p, "cProd") || null,
         barcode: ean && ean !== "SEM GTIN" ? ean : null,
+        ncm: g(p, "NCM") || null,
+        cfop: g(p, "CFOP") || null,
         unit: g(p, "uCom") || "un",
         stock_qty: numPlain(g(p, "qCom")) ?? 0,
       } as Partial<Product>;
@@ -319,6 +328,7 @@ export default function ProductsPage() {
               <div className="flex items-center gap-2"><Switch checked={edit.is_active} onCheckedChange={(v) => setEdit({ ...edit, is_active: v })} /><Label>Ativo</Label></div>
               <div className="flex items-center gap-2"><Switch checked={edit.show_in_catalog} onCheckedChange={(v) => setEdit({ ...edit, show_in_catalog: v })} /><Label>Mostrar na Loja Virtual</Label></div>
               <ProductOptionsEditor value={edit.metadata} products={items} id={edit.id} onChange={metadata=>setEdit({...edit,metadata})}/>
+              <ProductFiscalFields value={edit} onChange={patch=>setEdit({...edit,...patch})}/>
               <div className="col-span-2 flex justify-end gap-2 pt-2">
                 {edit.id&&<Button variant="outline" onClick={()=>setEdit({...edit,id:undefined,name:edit.name+' — nova variação',sku:null,barcode:null,stock_qty:0})}>Duplicar variação</Button>}
                 <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>

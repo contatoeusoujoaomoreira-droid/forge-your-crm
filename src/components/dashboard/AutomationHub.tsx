@@ -18,7 +18,7 @@ import CreditsBadge from "./automation/CreditsBadge";
 import AgentTemplatesModal, { AgentTemplate } from "./automation/AgentTemplatesModal";
 import CampaignsList from "./automation/CampaignsList";
 import AIProviderSettings from "./automation/AIProviderSettings";
-import StoreCommercialSettings from './automation/StoreCommercialSettings';
+
 import AgentBuilder from "./automation/AgentBuilder";
 import FlowsBuilder from "./automation/FlowsBuilder";
 import CRMIntelligence from "./automation/CRMIntelligence";
@@ -108,10 +108,12 @@ const PROVIDER_HINTS: Record<string, { base: string; tokenLabel: string; instanc
 };
 
 
-export default function AutomationHub() {
+export default function AutomationHub({ view = "agents" }: { view?: "agents" | "campaigns" | "connections" | "integrations" }) {
   const { user, isSuperAdmin, userPermissions } = useAuth();
   const showProvidersTab = isSuperAdmin || (userPermissions?.providers_tab === true);
-  const [tab, setTab] = useState("whatsapp");
+  const sections = {agents: ["agents", "faq"], campaigns: ["campaigns"], connections: ["whatsapp"], integrations: ["apikeys", "integrations", "aikeys"]};
+  const [tab, setTab] = useState(sections[view][0]);
+  useEffect(()=>setTab(sections[view][0]),[view]);
   const [waConfigs, setWaConfigs] = useState<any[]>([]);
   const [waCfg, setWaCfg] = useState<any>({ api_type: "z-api", base_url: "", api_token: "", instance_id: "", is_active: true, auto_create_lead: true, label: "Principal" });
   const [apiKeys, setApiKeys] = useState<any[]>([]);
@@ -756,23 +758,16 @@ export default function AutomationHub() {
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2"><Zap className="text-primary" /> Automação</h2>
-          <p className="text-sm text-muted-foreground">Conecte WhatsApp, configure agentes IA e dispare campanhas de prospecção ativa.</p>
+          <h2 className="text-2xl font-bold flex items-center gap-2"><Zap className="text-primary" /> {({agents:"Agentes IA",campaigns:"Disparos e campanhas",connections:"Conexões WhatsApp",integrations:"APIs e integrações"})[view]}</h2>
+
         </div>
         <CreditsBadge />
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="whatsapp"><MessageCircle className="h-4 w-4 mr-1" />WhatsApp</TabsTrigger>
-          <TabsTrigger value="apikeys"><Key className="h-4 w-4 mr-1" />API Keys</TabsTrigger>
-          <TabsTrigger value="agents"><Bot className="h-4 w-4 mr-1" />Agentes IA</TabsTrigger>
-          {showProvidersTab && <TabsTrigger value="aikeys"><KeyRound className="h-4 w-4 mr-1" />Provedores</TabsTrigger>}
-          <TabsTrigger value="campaigns"><Megaphone className="h-4 w-4 mr-1" />Campanhas</TabsTrigger>
-          <TabsTrigger value="commerce"><Package className="h-4 w-4 mr-1"/>Automações da loja</TabsTrigger>
-          <TabsTrigger value="faq"><HelpCircle className="h-4 w-4 mr-1" />FAQ</TabsTrigger>
-          <TabsTrigger value="integrations"><Workflow className="h-4 w-4 mr-1" />Integrações & Triagem</TabsTrigger>
-        </TabsList>
+        {sections[view].length > 1 && <TabsList className="flex-wrap h-auto">
+          {sections[view].filter(id=>id!=="aikeys"||showProvidersTab).map(id=><TabsTrigger key={id} value={id}>{({agents:"Agentes IA",faq:"Perguntas frequentes",apikeys:"Chaves de API",integrations:"Ferramentas externas",aikeys:"Modelos de IA"} as Record<string,string>)[id]||id}</TabsTrigger>)}
+        </TabsList>}
 
         <TabsContent value="whatsapp" className="space-y-4">
           <Card className="p-4 space-y-3">
@@ -782,7 +777,7 @@ export default function AutomationHub() {
                   <MessageCircle className="h-4 w-4 text-primary" />Conexões WhatsApp
                   <InfoHint title="Como conectar um WhatsApp" steps={[
                     "Clique em 'Nova conexão' e dê um nome (ex: Comercial).",
-                    "Escolha o provedor (Z-API recomendado) e cole a URL completa da instância no campo 'URL Base'.",
+                    "Conecte seu WhatsApp pela OmniConect.",
                     "Cole o Token e (Z-API) o Client-Token da aba Segurança.",
                     "Escolha o agente IA padrão e o pipeline para novos leads.",
                     "Clique em Salvar — o webhook é configurado automaticamente.",
@@ -1331,7 +1326,6 @@ export default function AutomationHub() {
         )}
       <TabsContent value="faq"><FAQPanel /></TabsContent>
       <TabsContent value="integrations"><ExternalToolsPanel /></TabsContent>
-      <TabsContent value="commerce"><StoreCommercialSettings/></TabsContent>
         <TabsContent value="campaigns" className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             Campanhas de prospecção

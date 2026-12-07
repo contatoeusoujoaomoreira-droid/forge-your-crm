@@ -12,7 +12,9 @@ import { Plus, Printer, Search, Trash2, ClipboardList, MessageCircle } from "luc
 import { isPaid } from "../../../../supabase/functions/_shared/storeCommerce";
 import { priorPurchases } from "../StoreCustomers";
 import OrdersBoard from './OrdersBoard';
-import OrderAlerts from './OrderAlerts';
+import OrderFiscalFields from './OrderFiscalFields';
+import {readLedger} from '@/lib/readLedger';
+import {readPrintPreferences} from '@/lib/printPreferences';
 import {acceptanceWait} from '@/lib/operations';
 
 const BuyerTag = ({ all, o }: { all: any[]; o: any }) => {
@@ -48,22 +50,23 @@ export default function OrdersCenter() {
   const [period,setPeriod]=useState('7');
   const [busy,setBusy]=useState<string|null>(null);
   const [now,setNow]=useState(Date.now());
-  const [alerts,setAlerts]=useState(false);
+  const [paymentFilter,setPaymentFilter]=useState('');
 
   const load = async (silent=false) => {
     if (!user) return;
     if(!silent)setLoading(true);
-    const { data } = await supabase.from("store_orders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(300);
+    const { data, error } = await readLedger(()=>supabase.from("store_orders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).order("id"));
+    if(error)toast.error("Não foi possível carregar os pedidos.");
     setOrders(data || []);
     setLoading(false);
   };
-  useEffect(() => { load(); const timer=window.setInterval(()=>{setNow(Date.now());void load(true);},30000);return()=>clearInterval(timer); }, [user]);
+  useEffect(() => { void load();let reload:number|undefined;const refresh=()=>{clearTimeout(reload);reload=window.setTimeout(()=>void load(true),300);};window.addEventListener('omni-orders-changed',refresh);const clock=window.setInterval(()=>setNow(Date.now()),30000);return()=>{clearInterval(clock);clearTimeout(reload);window.removeEventListener('omni-orders-changed',refresh);}; }, [user?.id]);
 
   const filtered = useMemo(() => {
     const t = q.toLowerCase().trim();
-    return orders.filter((o) => (!status || o.status === status) && (!channel||o.channel===channel) && (!period||Date.parse(o.created_at)>=Date.now()-Number(period)*864e5) &&
-      (!t || [o.order_no, o.customer_name, o.customer_phone].some((f) => String(f || "").toLowerCase().includes(t))));
-  }, [orders, q, status,channel,period]);
+    return orders.filter((o) => (!status || o.status === status) && (!paymentFilter||(paymentFilter==='paid'?isPaid(o.payment_status):!isPaid(o.payment_status))) && (!channel||o.channel===channel) && (!period||Date.parse(o.created_at)>=Date.now()-Number(period)*864e5) &&
+      (!t || [o.order_no, o.customer_name, o.customer_phone, o.customer_document].some((f) => String(f || "").toLowerCase().includes(t))));
+  }, [orders, q, status,channel,period,paymentFilter]);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -86,7 +89,7 @@ export default function OrdersCenter() {
 
   const openCreate = async () => {
     if (!user) return;
-    const { data } = await supabase.from("products_services").select("id, name, sku, price, wholesale_price, wholesale_min_qty, stock_qty, unit, item_type").eq("user_id", user.id).eq("is_active", true).order("name").limit(1000);
+    const { data } = await supabase.from("products_services").select("id, name, sku, price, wholesale_price, wholesale_min_qty, stock_qty, unit, item_type").eq("user_id", user.id).eq("is_active", true).eq("item_type", "product").order("name").limit(1000);
     setProducts(data || []);
     setCreating(true);
   };
@@ -98,11 +101,10 @@ export default function OrdersCenter() {
           <h2 className="text-2xl font-bold flex items-center gap-2"><ClipboardList className="h-6 w-6 text-primary" />Pedidos</h2>
           <p className="text-sm text-muted-foreground">Todos os pedidos da loja virtual e os criados manualmente.</p>
         </div>
-        <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setAlerts(v=>!v)}>Alertas</Button><Button size="sm" onClick={openCreate}><Plus className="h-4 w-4 mr-1" />Criar pedido</Button></div>
+        <div className="flex flex-wrap gap-2"><Button size="sm" onClick={openCreate}><Plus className="h-4 w-4 mr-1" />Criar pedido</Button></div>
       </div>
-      {alerts&&<OrderAlerts/>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[['Pedidos hoje',orders.filter(o=>new Date(o.created_at).toDateString()===new Date().toDateString()).length],['Recebido no período',brl(filtered.filter(o=>isPaid(o.payment_status)&&o.status!=='cancelado').reduce((s,o)=>s+Number(o.total),0))],['Espera até aceitar',acceptedWaits.length?`${Math.round(acceptedWaits.reduce((s,n)=>s+n,0)/acceptedWaits.length)} min`:'—'],['Em rota',filtered.filter(o=>o.status==='em transporte').length]].map(([l,v])=><Card className="p-3" key={l}><p className="text-xs text-muted-foreground">{l}</p><p className="text-xl font-bold">{v}</p></Card>)}</div>
-      <div className="flex flex-wrap gap-2"><Button size="sm" variant={mode==='board'?'default':'outline'} onClick={()=>setMode('board')}>Quadro</Button><Button size="sm" variant={mode==='list'?'default':'outline'} onClick={()=>setMode('list')}>Lista</Button><select aria-label="Canal de origem" className="h-9 border border-input rounded-md bg-background px-3 text-sm" value={channel} onChange={e=>setChannel(e.target.value)}><option value="">Todos os canais</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Período dos pedidos" className="h-9 border border-input rounded-md bg-background px-3 text-sm" value={period} onChange={e=>setPeriod(e.target.value)}><option value="1">Últimas 24 horas</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="">Todos carregados (até 300)</option></select></div>
+      <div className="flex flex-wrap gap-2"><Button size="sm" variant={mode==='board'?'default':'outline'} onClick={()=>setMode('board')}>Quadro</Button><Button size="sm" variant={mode==='list'?'default':'outline'} onClick={()=>setMode('list')}>Lista</Button><select aria-label="Canal de origem" className="h-9 border border-input rounded-md bg-background px-3 text-sm" value={channel} onChange={e=>setChannel(e.target.value)}><option value="">Todos os canais</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Período dos pedidos" className="h-9 border border-input rounded-md bg-background px-3 text-sm" value={period} onChange={e=>setPeriod(e.target.value)}><option value="1">Últimas 24 horas</option><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="">Todo o histórico</option></select><select aria-label="Pagamento dos pedidos" value={paymentFilter} onChange={e=>setPaymentFilter(e.target.value)} className="h-9 border border-input rounded-md bg-background px-3 text-sm"><option value="">Todos os pagamentos</option><option value="paid">Pagos</option><option value="pending">Pendentes / na entrega</option></select></div>
 
       <div className="flex flex-wrap gap-2">
         <Button variant={!status?'default':'outline'} size="sm" onClick={() => setStatus("")}>Todos ({orders.length})</Button>
@@ -113,7 +115,7 @@ export default function OrdersCenter() {
 
       <div className="relative max-w-sm">
         <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Buscar por número, cliente ou telefone" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input className="pl-9" placeholder="Buscar pedido, cliente, telefone ou CPF" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
 
       {loading ? <p className="text-sm text-muted-foreground">Carregando...</p> : filtered.length === 0 ? (
@@ -153,6 +155,9 @@ export default function OrdersCenter() {
 
 function OrderDetail({ order: o, onClose, onUpdate }: { order: any; onClose: () => void; onUpdate: (id: string, p: any) => void }) {
   const [pay, setPay] = useState("PIX");
+  const {user}=useAuth();
+  const printing=readPrintPreferences(user?.id);
+  const print=async(kind:'receipt'|'packing')=>{if(!o)return;const {data:store}=await supabase.from("store_settings").select("store_name,whatsapp,storefront_config").eq("user_id",o.user_id).maybeSingle();printReceipt(o,store?.store_name,printing.paper,false,{kind,company:(store?.storefront_config as any)?.company,whatsapp:store?.whatsapp||""});};
   const [checking,setChecking]=useState(false);
   const checkPayment=async()=>{
     if (!o) return;
@@ -203,8 +208,10 @@ function OrderDetail({ order: o, onClose, onUpdate }: { order: any; onClose: () 
               {(o.status_history as any[]).map((h, k) => <p key={k} className="text-xs">{new Date(h.at).toLocaleString("pt-BR")} — {h.from ? `${h.from} → ` : ""}<b>{h.to || h.status}</b></p>)}
             </div>
           )}
+          <OrderFiscalFields key={o.id} order={o} onSave={patch=>onUpdate(o.id,patch)}/>
           <div className="flex flex-wrap gap-2 pt-2">
-            <Button size="sm" variant="outline" onClick={() => printReceipt(o)}><Printer className="h-4 w-4 mr-1" />Imprimir / PDF</Button>
+            <Button size="sm" variant="outline" onClick={() => print('receipt')}><Printer className="h-4 w-4 mr-1" />Comprovante / PDF</Button>
+            <Button size="sm" variant="outline" onClick={() => print('packing')}><Printer className="h-4 w-4 mr-1" />Romaneio</Button>
             <Button size="sm" variant="outline" asChild><a href={`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Enviar ao cliente</a></Button>
             {o.status !== "cancelado" && <Button size="sm" variant="destructive" className="ml-auto" onClick={() => confirm("Cancelar este pedido? O estoque volta automaticamente.") && onUpdate(o.id, { status: "cancelado" })}>Cancelar pedido</Button>}
           </div>
@@ -218,7 +225,7 @@ function CreateOrder({ products, onClose, onCreated }: { products: any[]; onClos
   const { user } = useAuth();
   const [lines, setLines] = useState<Line[]>([]);
   const [pick, setPick] = useState("");
-  const [f, setF] = useState({ customer_name: "", customer_phone: "", customer_type: "varejo", channel: "manual", payment_method: "PIX", address: "", notes: "", discount: 0, delivery_fee: 0 });
+  const [f, setF] = useState({ customer_name: "", customer_phone: "", customer_document: "", customer_type: "varejo", channel: "manual", payment_method: "PIX", address: "", notes: "", discount: 0, delivery_fee: 0 });
   const [saving, setSaving] = useState(false);
 
   const add = () => {
@@ -235,12 +242,12 @@ function CreateOrder({ products, onClose, onCreated }: { products: any[]; onClos
     if (!f.customer_name.trim()) return toast.error("Informe o cliente");
     if (lines.length === 0) return toast.error("Adicione pelo menos um produto");
     const over = lines.find((l) => l.product.item_type !== "service" && l.qty > Number(l.product.stock_qty || 0));
-    if (over && !confirm(`"${over.product.name}" tem só ${Number(over.product.stock_qty)} em estoque. Criar mesmo assim?`)) return;
+    if (over) return toast.error(`"${over.product.name}" tem só ${Number(over.product.stock_qty)} em estoque.`);
     setSaving(true);
     const order_no = String(Date.now()).slice(-6);
     const { error } = await supabase.from("store_orders").insert({
       user_id: user.id, order_no, customer_name: f.customer_name.trim(), customer_phone: f.customer_phone || null,
-      customer_type: f.customer_type, channel: f.channel, payment_method: f.payment_method,
+      customer_document:f.customer_document.replace(/\D/g,'')||null, customer_type: f.customer_type, channel: f.channel, payment_method: f.payment_method,
       address: f.address || null, notes: f.notes || null, discount: Number(f.discount || 0), delivery_fee: Number(f.delivery_fee || 0),
       items: lines.map((l) => ({ id: l.product.id, name: l.product.name, qty: l.qty, unit_price: unitPrice(l.product, l.qty) })),
       subtotal, total, status: "novo",
@@ -259,6 +266,7 @@ function CreateOrder({ products, onClose, onCreated }: { products: any[]; onClos
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div><Label>Cliente *</Label><Input value={f.customer_name} onChange={(e) => setF({ ...f, customer_name: e.target.value })} /></div>
           <div><Label>Telefone / WhatsApp</Label><Input value={f.customer_phone} onChange={(e) => setF({ ...f, customer_phone: e.target.value })} /></div>
+          <div><Label>CPF/CNPJ (opcional)</Label><Input inputMode="numeric" value={f.customer_document} onChange={e=>setF({...f,customer_document:e.target.value})}/></div>
           <div><Label>Tipo de cliente</Label><select className={sel} value={f.customer_type} onChange={(e) => setF({ ...f, customer_type: e.target.value })}><option value="varejo">Varejo</option><option value="atacado">Atacado</option><option value="distribuicao">Distribuição</option></select></div>
           <div><Label>Canal</Label><select className={sel} value={f.channel} onChange={(e) => setF({ ...f, channel: e.target.value })}>{Object.entries(CHANNELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
           <div><Label>Forma de pagamento</Label><select className={sel} value={f.payment_method} onChange={(e) => setF({ ...f, payment_method: e.target.value })}>{PAYMENTS.map((p) => <option key={p}>{p}</option>)}</select></div>
@@ -271,7 +279,7 @@ function CreateOrder({ products, onClose, onCreated }: { products: any[]; onClos
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name}{p.sku ? ` (${p.sku})` : ""} — estoque {Number(p.stock_qty)}</option>)}
               </select>
             </div>
-            <Button type="button" size="sm" onClick={add} disabled={!pick}><Plus className="h-4 w-4" /></Button>
+            <Button type="button" size="sm" aria-label="Adicionar produto ao pedido" onClick={add} disabled={!pick}><Plus className="h-4 w-4" /></Button>
           </div>
           <div className="col-span-2 border border-border rounded-md divide-y divide-border">
             {lines.length === 0 && <p className="p-3 text-muted-foreground text-xs">Nenhum item.</p>}

@@ -9,6 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { auditLoss, auditReasonRequired } from "@/lib/stockAudit";
 
 const number = (value: number) => value.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
 
@@ -24,6 +26,7 @@ export default function StockAudit({ products, onDone, onClose }: {
   const [lines, setLines] = useState<AuditLine[]>([]);
   const [lastScanned, setLastScanned] = useState("");
   const [note, setNote] = useState("");
+  const [blind, setBlind] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
@@ -112,6 +115,7 @@ export default function StockAudit({ products, onDone, onClose }: {
 
   const save = async () => {
     if (!lines.length) return;
+    if (auditReasonRequired(lines) && !note.trim()) return toast.error("Informe o motivo da divergência.");
     setSaving(true);
     const payload = lines.map((line) => ({ product_id: line.product.id, expected: line.expected, counted: line.counted }));
     const { data, error } = await supabase.rpc("apply_stock_inventory", { _items: payload, _note: note.trim() || null });
@@ -145,6 +149,7 @@ export default function StockAudit({ products, onDone, onClose }: {
           <div className="rounded-md border border-border p-3"><b>2. Revise</b><p className="text-muted-foreground">Corrija a quantidade se precisar.</p></div>
           <div className="rounded-md border border-border p-3"><b>3. Confirme</b><p className="text-muted-foreground">Só os itens contados mudam.</p></div>
         </div>
+        <Label className="flex items-center gap-2"><Switch checked={blind} onCheckedChange={setBlind}/>Contagem cega</Label>
         <div className="space-y-2">
           <Label htmlFor="audit-code">Leitor USB, código de barras ou SKU</Label>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -173,10 +178,11 @@ export default function StockAudit({ products, onDone, onClose }: {
         {lastScanned && <p className="text-sm text-primary flex items-center gap-2"><CheckCircle2 className="h-4 w-4" />Último item contado: <b>{lastScanned}</b></p>}
       </Card>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
         <Card className="p-3 sm:p-4"><p className="text-xs text-muted-foreground">Produtos contados</p><p className="text-xl font-bold">{lines.length}</p></Card>
         <Card className="p-3 sm:p-4"><p className="text-xs text-muted-foreground">Unidades contadas</p><p className="text-xl font-bold">{number(units)}</p></Card>
         <Card className="p-3 sm:p-4"><p className="text-xs text-muted-foreground">Com divergência</p><p className={`text-xl font-bold ${divergences.length ? "text-destructive" : ""}`}>{divergences.length}</p></Card>
+        <Card className="p-3 sm:p-4"><p className="text-xs text-muted-foreground">Perda a custo registrado</p><p className="text-xl font-bold">{blind?"—":auditLoss(lines).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}</p></Card>
       </div>
 
       <Card className="overflow-hidden">
@@ -196,9 +202,9 @@ export default function StockAudit({ products, onDone, onClose }: {
                   return (
                     <tr key={line.product.id} className="border-b border-border/50 last:border-0">
                       <td className="p-3"><p className="font-medium">{line.product.name}</p><p className="text-xs text-muted-foreground">{line.product.barcode || line.product.sku || "Sem código"}</p></td>
-                      <td className="p-3 text-right">{number(line.expected)} {line.product.unit || "un"}</td>
+                      <td className="p-3 text-right">{blind?"—":number(line.expected)} {line.product.unit || "un"}</td>
                       <td className="p-3"><Input aria-label={`Quantidade contada de ${line.product.name}`} type="number" min={0} step="any" value={line.counted} onChange={(event) => setLines((current) => setAuditCount(current, line.product.id, Number(event.target.value)))} className="w-28 ml-auto text-right" /></td>
-                      <td className="p-3 text-right"><Badge variant="outline" className={difference === 0 ? "text-muted-foreground" : difference > 0 ? "text-primary" : "text-destructive"}>{difference > 0 ? "+" : ""}{number(difference)}</Badge></td>
+                      <td className="p-3 text-right"><Badge variant="outline" className={difference === 0 ? "text-muted-foreground" : difference > 0 ? "text-primary" : "text-destructive"}>{blind?"—":`${difference>0?"+":""}${number(difference)}`}</Badge></td>
                       <td className="p-3 text-right"><Button variant="ghost" size="icon" aria-label={`Remover ${line.product.name} da contagem`} onClick={() => setLines((current) => current.filter((item) => item.product.id !== line.product.id))}><Trash2 className="h-4 w-4" /></Button></td>
                     </tr>
                   );
@@ -210,7 +216,7 @@ export default function StockAudit({ products, onDone, onClose }: {
       </Card>
 
       {lines.length > 0 && <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div className="w-full sm:max-w-md"><Label htmlFor="audit-note">Observação da auditoria (opcional)</Label><Input id="audit-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder="Ex.: Conferência do depósito principal" /></div>
+        <div className="w-full sm:max-w-md"><Label htmlFor="audit-note">Motivo da divergência</Label><Input id="audit-note" value={note} onChange={(event) => setNote(event.target.value)} maxLength={300} placeholder="Ex.: Avaria, furto ou erro de contagem" /></div>
         <Button size="lg" onClick={() => setConfirmOpen(true)}><ClipboardCheck className="h-4 w-4 mr-2" />Revisar e concluir</Button>
       </div>}
 

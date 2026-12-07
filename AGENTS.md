@@ -23,3 +23,8 @@
 - Commercial automations require recorded consent, per-store enablement, send windows and daily caps; tenant execution leases and atomic message claims prevent overlapping sends, and uncertain deliveries require review rather than blind retries.
 - HTTP schedules use managed cron authentication, internal function calls carry server credentials, and authenticated browser calls may only run tenant-scoped team alert tests.
 - Financial and RFM calculations page through the owner ledger with stable ordering instead of silently treating a capped first page as the complete history.
+- Dashboard subpages stay within five expandable navigation pillars; appearance, operations and account settings render separately to avoid duplicated controls.
+- Order alerts use private data-free broadcasts and signed push dispatch with service-only credentials; the messaging worker never caches the app shell.
+- Thermal printing shares an escaped receipt renderer and device-scoped preferences; recorded fiscal fields never imply authorized invoice issuance.
+- Supplier receipts atomically update stock and weighted cost with owner-scoped payables; purchase payments do not duplicate cost of goods in operating expenses.
+- Dispatch and courier settlements use owner-scoped transactional functions to preserve assignment and prevent duplicate settlement.

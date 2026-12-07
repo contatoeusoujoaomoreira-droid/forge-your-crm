@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Minus, Plus, Trash2, Search, Target, Printer, MessageCircle } from "lucide-react";
 import { posTotal, change, goalProgress } from "@/lib/pos";
-import CashFinance from './CashFinance';
+import {readPrintPreferences,savePrintPreferences} from '@/lib/printPreferences';
 import {printReceipt} from '@/lib/store';
 import {isCustomerOrder,phoneKey} from '../StoreCustomers';
 
@@ -30,9 +30,8 @@ export default function PosPage() {
   const [store, setStore] = useState<any>(null);
   const [sold, setSold] = useState(0);
   const [goalInput, setGoalInput] = useState("");
-  const [mode,setMode]=useState('sale');
-  const [paper,setPaper]=useState<'58'|'80'>('80');
-  const [autoPrint,setAutoPrint]=useState(false);
+  const [paper,setPaper]=useState<'58'|'80'>(()=>readPrintPreferences(user?.id).paper);
+  const [autoPrint,setAutoPrint]=useState(()=>readPrintPreferences(user?.id).autoPos);
   const [customerInfo,setCustomerInfo]=useState<{orders:number;points:number}|null>(null);
   const searchRef=useRef<HTMLInputElement>(null);
   const finishRef=useRef<HTMLButtonElement>(null);
@@ -93,7 +92,7 @@ export default function PosPage() {
     setSaving(false);
     if (error) return toast.error(error.message.includes("Estoque") ? "Estoque insuficiente para algum item" : error.message);
     setReceipt({ ...data, paid: Number(paid.replace(",", ".")) || null, troco });
-    if(autoPrint&&data)printReceipt({...data,paid:Number(paid.replace(',','.'))||null,troco} as any,store?.store_name,paper,true);
+    if(autoPrint&&data)printReceipt({...data,paid:Number(paid.replace(',','.'))||null,troco} as any,store?.store_name,paper,true,{company:store?.storefront_config?.company,whatsapp:store?.whatsapp});
     setCart([]); setDiscount(""); setPaid(""); setCustomer(""); setPhone("");
     toast.success(`Venda ${order_no} registrada e estoque atualizado`);
     load();
@@ -117,8 +116,7 @@ export default function PosPage() {
 
   return (
     <div className="space-y-4 max-w-6xl">
-      <div className="flex gap-2"><Button variant={mode==='sale'?'default':'outline'} onClick={()=>setMode('sale')}>Venda balcão</Button><Button variant={mode==='finance'?'default':'outline'} onClick={()=>setMode('finance')}>Caixa e DRE</Button></div>
-      {mode==='finance'?<CashFinance/>:<>
+
       <Card className="p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="flex items-center gap-2"><Target className="h-5 w-5 text-primary" /><div><p className="font-semibold">Meta do mês</p>
@@ -168,7 +166,7 @@ export default function PosPage() {
           {method === "dinheiro" && <div><Label>Valor recebido</Label><Input value={paid} onChange={(e) => setPaid(e.target.value)} placeholder="Ex.: 100" />
             {paid && <p className={`text-sm mt-1 ${troco === null ? "text-destructive" : ""}`}>{troco === null ? "Valor menor que o total" : `Troco: ${brl(troco)}`}</p>}</div>}
           <div className="flex justify-between text-lg font-bold border-t border-border pt-2"><span>Total</span><span>{brl(total)}</span></div>
-          <div className="flex flex-wrap items-center gap-3"><select aria-label="Largura do recibo térmico" value={paper} onChange={e=>setPaper(e.target.value as '58'|'80')} className="h-9 border border-input rounded-md bg-background px-2 text-sm"><option value="58">58 mm</option><option value="80">80 mm</option></select><label className="text-xs flex gap-2 items-center"><input type="checkbox" checked={autoPrint} onChange={e=>setAutoPrint(e.target.checked)}/>Imprimir ao finalizar</label></div>
+          <div className="flex flex-wrap items-center gap-3"><select aria-label="Largura do recibo térmico" value={paper} onChange={e=>{const next=e.target.value==='58'?'58':'80';setPaper(next);if(user)savePrintPreferences(user.id,{...readPrintPreferences(user.id),paper:next});}} className="h-9 border border-input rounded-md bg-background px-2 text-sm"><option value="58">58 mm</option><option value="80">80 mm</option></select><label className="text-xs flex gap-2 items-center"><input type="checkbox" checked={autoPrint} onChange={e=>{setAutoPrint(e.target.checked);if(user)savePrintPreferences(user.id,{...readPrintPreferences(user.id),autoPos:e.target.checked});}}/>Imprimir ao finalizar</label></div>
           <Button ref={finishRef} className="w-full" size="lg" disabled={saving || cart.length === 0} onClick={finish}>{saving ? "Registrando..." : "Finalizar venda"}</Button>
         </Card>
       </div>
@@ -177,13 +175,12 @@ export default function PosPage() {
         <Card className="p-4 space-y-3 max-w-md">
           <pre className="whitespace-pre-wrap text-sm">{receiptText(receipt).replace(/\*/g, "")}</pre>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={()=>printReceipt(receipt,store?.store_name,paper,true)}><Printer className="h-4 w-4 mr-1" />Imprimir</Button>
+            <Button variant="outline" onClick={()=>printReceipt(receipt,store?.store_name,paper,false,{company:store?.storefront_config?.company,whatsapp:store?.whatsapp})}><Printer className="h-4 w-4 mr-1" />Imprimir</Button>
             {receipt.customer_phone && <Button variant="outline" asChild><a target="_blank" rel="noreferrer" href={`https://wa.me/${receipt.customer_phone.length <= 11 ? "55" + receipt.customer_phone : receipt.customer_phone}?text=${encodeURIComponent(receiptText(receipt))}`}><MessageCircle className="h-4 w-4 mr-1" />Enviar no WhatsApp</a></Button>}
             <Button variant="ghost" onClick={() => setReceipt(null)}>Fechar</Button>
           </div>
         </Card>
       )}
-      </>}
     </div>
   );
 }

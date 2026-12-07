@@ -3293,14 +3293,18 @@ export type Database = {
           brand: string | null
           categories: string[] | null
           category: string | null
+          cfop: string | null
           conditions: string | null
           cost_price: number | null
           created_at: string
+          csosn: string | null
+          cst: string | null
           delivery_type: string
           description: string | null
           differentials: string | null
           external_links: Json | null
           features: string | null
+          fiscal_origin: string | null
           id: string
           images: string[] | null
           is_active: boolean
@@ -3310,6 +3314,7 @@ export type Database = {
           members_external_url: string | null
           metadata: Json | null
           name: string
+          ncm: string | null
           niche: string | null
           notes: string | null
           price: number | null
@@ -3335,14 +3340,18 @@ export type Database = {
           brand?: string | null
           categories?: string[] | null
           category?: string | null
+          cfop?: string | null
           conditions?: string | null
           cost_price?: number | null
           created_at?: string
+          csosn?: string | null
+          cst?: string | null
           delivery_type?: string
           description?: string | null
           differentials?: string | null
           external_links?: Json | null
           features?: string | null
+          fiscal_origin?: string | null
           id?: string
           images?: string[] | null
           is_active?: boolean
@@ -3352,6 +3361,7 @@ export type Database = {
           members_external_url?: string | null
           metadata?: Json | null
           name: string
+          ncm?: string | null
           niche?: string | null
           notes?: string | null
           price?: number | null
@@ -3376,14 +3386,18 @@ export type Database = {
           brand?: string | null
           categories?: string[] | null
           category?: string | null
+          cfop?: string | null
           conditions?: string | null
           cost_price?: number | null
           created_at?: string
+          csosn?: string | null
+          cst?: string | null
           delivery_type?: string
           description?: string | null
           differentials?: string | null
           external_links?: Json | null
           features?: string | null
+          fiscal_origin?: string | null
           id?: string
           images?: string[] | null
           is_active?: boolean
@@ -3393,6 +3407,7 @@ export type Database = {
           members_external_url?: string | null
           metadata?: Json | null
           name?: string
+          ncm?: string | null
           niche?: string | null
           notes?: string | null
           price?: number | null
@@ -4290,6 +4305,40 @@ export type Database = {
         }
         Relationships: []
       }
+      store_couriers: {
+        Row: {
+          created_at: string
+          delivery_rate: number
+          id: string
+          name: string
+          phone: string | null
+          pix_key: string | null
+          plate: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivery_rate?: number
+          id?: string
+          name: string
+          phone?: string | null
+          pix_key?: string | null
+          plate?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delivery_rate?: number
+          id?: string
+          name?: string
+          phone?: string | null
+          pix_key?: string | null
+          plate?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       store_financial_entries: {
         Row: {
           amount: number
@@ -4373,12 +4422,20 @@ export type Database = {
           channel: string
           coupon_code: string | null
           created_at: string
+          customer_document: string | null
           customer_email: string | null
           customer_name: string
           customer_phone: string | null
           customer_type: string
           delivery_fee: number
+          delivery_info: NonNullable<Json>
           discount: number
+          fiscal_access_key: string | null
+          fiscal_issued_at: string | null
+          fiscal_number: string | null
+          fiscal_protocol: string | null
+          fiscal_qr_url: string | null
+          fiscal_series: string | null
           id: string
           items: NonNullable<Json>
           notes: string | null
@@ -4405,12 +4462,20 @@ export type Database = {
           channel?: string
           coupon_code?: string | null
           created_at?: string
+          customer_document?: string | null
           customer_email?: string | null
           customer_name: string
           customer_phone?: string | null
           customer_type?: string
           delivery_fee?: number
+          delivery_info?: NonNullable<Json>
           discount?: number
+          fiscal_access_key?: string | null
+          fiscal_issued_at?: string | null
+          fiscal_number?: string | null
+          fiscal_protocol?: string | null
+          fiscal_qr_url?: string | null
+          fiscal_series?: string | null
           id?: string
           items?: NonNullable<Json>
           notes?: string | null
@@ -4436,12 +4501,20 @@ export type Database = {
           channel?: string
           coupon_code?: string | null
           created_at?: string
+          customer_document?: string | null
           customer_email?: string | null
           customer_name?: string
           customer_phone?: string | null
           customer_type?: string
           delivery_fee?: number
+          delivery_info?: NonNullable<Json>
           discount?: number
+          fiscal_access_key?: string | null
+          fiscal_issued_at?: string | null
+          fiscal_number?: string | null
+          fiscal_protocol?: string | null
+          fiscal_qr_url?: string | null
+          fiscal_series?: string | null
           id?: string
           items?: NonNullable<Json>
           notes?: string | null
@@ -4470,6 +4543,106 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      store_payables: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string | null
+          id: string
+          paid_at: string | null
+          purchase_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          paid_at?: string | null
+          purchase_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          paid_at?: string | null
+          purchase_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_payables_purchase_id_fkey"
+            columns: ["purchase_id"]
+            isOneToOne: true
+            referencedRelation: "store_purchases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_purchases: {
+        Row: {
+          created_at: string
+          id: string
+          invoice_number: string | null
+          items: NonNullable<Json>
+          supplier_id: string
+          total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          invoice_number?: string | null
+          items: NonNullable<Json>
+          supplier_id: string
+          total: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invoice_number?: string | null
+          items?: NonNullable<Json>
+          supplier_id?: string
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_purchases_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "store_suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_push_credentials: {
+        Row: {
+          dispatch_url: string
+          private_key: string
+          public_key: string
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          dispatch_url: string
+          private_key: string
+          public_key: string
+          singleton?: boolean
+        }
+        Update: {
+          dispatch_url?: string
+          private_key?: string
+          public_key?: string
+          singleton?: boolean
+        }
+        Relationships: []
       }
       store_settings: {
         Row: {
@@ -4541,6 +4714,40 @@ export type Database = {
           user_id?: string
           welcome_text?: string | null
           whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      store_suppliers: {
+        Row: {
+          address: string | null
+          created_at: string
+          document: string | null
+          email: string | null
+          id: string
+          name: string
+          phone: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          created_at?: string
+          document?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          phone?: string | null
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          document?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -4725,6 +4932,31 @@ export type Database = {
           provider?: string
           scope?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_push_subscriptions: {
+        Row: {
+          created_at: string
+          endpoint: string
+          id: string
+          subscription: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          endpoint: string
+          id?: string
+          subscription: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          endpoint?: string
+          id?: string
+          subscription?: NonNullable<Json>
           user_id?: string
         }
         Relationships: []
@@ -5005,6 +5237,10 @@ export type Database = {
         }
         Returns: Json
       }
+      dispatch_store_orders: {
+        Args: { p_courier: string; p_orders: string[] }
+        Returns: number
+      }
       enqueue_debounced_message: {
         Args: {
           _agent_id: string
@@ -5054,8 +5290,19 @@ export type Database = {
         Args: { _event: string; _payload: Json; _user_id: string }
         Returns: undefined
       }
+      pay_store_purchase: { Args: { p_payable: string }; Returns: undefined }
       platform_health_snapshot: {
         Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      receive_store_purchase: {
+        Args: {
+          p_due: string
+          p_invoice: string
+          p_items: Json
+          p_reference: string
+          p_supplier: string
+        }
         Returns: Json
       }
       record_llm_usage: {
@@ -5088,6 +5335,7 @@ export type Database = {
         Args: { _client_id: string }
         Returns: undefined
       }
+      settle_store_delivery: { Args: { p_order: string }; Returns: undefined }
       store_cash_action: {
         Args: {
           p_action: string

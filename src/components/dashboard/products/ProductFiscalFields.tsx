@@ -1,0 +1,9 @@
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { ProductFiscal } from '../../../../supabase/functions/_shared/fiscalFields';
+export default function ProductFiscalFields({value,onChange}:{value:ProductFiscal;onChange:(patch:Partial<ProductFiscal>)=>void}) {
+ return <details className="col-span-2 border-t border-border pt-4"><summary className="cursor-pointer font-medium text-sm">Tributação do SKU</summary><div className="grid grid-cols-2 gap-3 mt-4">
+  {([['ncm','NCM',8],['cfop','CFOP',4],['csosn','CSOSN',3],['cst','CST (regime normal)',2]] as const).map(([key,label,length])=><div key={key}><Label htmlFor={`product-${key}`}>{label}</Label><Input id={`product-${key}`} inputMode="numeric" maxLength={length} value={value[key]||''} onChange={e=>onChange({[key]:e.target.value.replace(/\D/g,'')||null})}/></div>)}
+  <div className="col-span-2"><Label htmlFor="product-origin">Origem da mercadoria</Label><select id="product-origin" className="h-10 w-full border border-input rounded-md bg-background px-3 text-sm" value={value.fiscal_origin||''} onChange={e=>onChange({fiscal_origin:e.target.value||null})}><option value="">Não informada</option>{['Nacional','Estrangeira — importação direta','Estrangeira — mercado interno','Nacional — importação superior a 40%','Nacional — processos produtivos básicos','Nacional — importação até 40%','Estrangeira — sem similar nacional, direta','Estrangeira — sem similar nacional, interna','Nacional — importação superior a 70%'].map((label,i)=><option key={i} value={String(i)}>{i} · {label}</option>)}</select></div>
+ </div></details>;
+}

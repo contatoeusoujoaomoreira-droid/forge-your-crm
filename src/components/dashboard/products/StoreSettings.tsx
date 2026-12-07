@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { ShoppingCart, ExternalLink, Copy, Globe, Upload, ImageIcon } from "lucide-react";
-import OrdersCenter from "../operations/OrdersCenter";
+import FiscalSettings from "../operations/FiscalSettings";
 import StorePromotions from "./StorePromotions";
 import { STORE_IMAGE_ACCEPT, STORE_IMAGE_SPECS, validateStoreImage } from "@/lib/storeAppearance";
 import { validTrackingConfig } from "@/lib/storeTracking";
@@ -24,10 +24,21 @@ import { NOTIFY_EVENTS } from "../../../../supabase/functions/_shared/orderNotif
 
 const slugify = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
-export default function StoreSettings() {
+export type StoreSettingsView = "appearance" | "company" | "commerce" | "promotions" | "recovery" | "messages" | "fiscal";
+export default function StoreSettings({ view = "appearance" }: { view?: StoreSettingsView }) {
   const { user } = useAuth();
   const [s, setS] = useState<any>(null);
   const [saving, setSaving] = useState(false);
+  const groups: Record<StoreSettingsView, [string, string][]> = {
+    appearance: [["visual", "Identidade e modelo"], ["inicio", "Vitrines e banners"], ["rodape", "Políticas e rodapé"]],
+    company: [["geral", "Dados da empresa"]],
+    commerce: [["pagamento", "Pagamentos e entrega"], ["anuncios", "Anúncios e feed"]],
+    promotions: [["promocoes", "Cupons e promoções"]],
+    recovery: [["recuperacao", "Recuperação e clientes"]],
+    messages: [["mensagens", "Mensagens de pedidos"]],
+    fiscal: [["fiscal", "Fiscal e NFC-e"]],
+  };
+  const titles: Record<StoreSettingsView, string> = { appearance: "Minha loja virtual", company: "Dados da empresa", commerce: "Pagamentos e canais", promotions: "Cupons e promoções", recovery: "Recuperação e clientes", messages: "Mensagens de pedidos", fiscal: "Fiscal e NFC-e" };
   const [previewProducts, setPreviewProducts] = useState<any[]>([]);
   const [ipTest, setIpTest] = useState<{ ok: boolean; message: string } | null>(null);
   const [ipTesting, setIpTesting] = useState(false);
@@ -104,15 +115,15 @@ export default function StoreSettings() {
     <div className="space-y-4 max-w-5xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-bold flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary" />Loja Virtual</h2>
-          <p className="text-sm text-muted-foreground">Seu catálogo online de produtos, com pagamento ou pedido pelo WhatsApp.</p>
+          <h2 className="text-2xl font-bold flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary" />{titles[view]}</h2>
+
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2"><Switch checked={s.is_published} onCheckedChange={(v) => setS({ ...s, is_published: v })} /><Label>{s.is_published ? "Publicada" : "Despublicada"}</Label></div>
+          {view === "appearance" && <div className="flex items-center gap-2"><Switch checked={s.is_published} onCheckedChange={(v) => setS({ ...s, is_published: v })} /><Label>{s.is_published ? "Publicada" : "Despublicada"}</Label></div>}
           <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar loja"}</Button>
         </div>
       </div>
-      {s.id && (
+      {view === "appearance" && s.id && (
         <Card className="p-3 flex flex-wrap items-center gap-2">
           <Label className="shrink-0">Link da loja</Label>
           <Input readOnly value={url} className="flex-1 min-w-[200px]" />
@@ -121,22 +132,10 @@ export default function StoreSettings() {
           {!s.is_published && <p className="w-full text-xs text-destructive">A loja está despublicada — ligue "Publicada" para os clientes verem.</p>}
         </Card>
       )}
-      <Tabs defaultValue="geral">
-        <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="geral">Geral</TabsTrigger>
-          <TabsTrigger value="temas">Temas</TabsTrigger>
-          <TabsTrigger value="visual">Aparência</TabsTrigger>
-          <TabsTrigger value="conteudo">Cabeçalho e conteúdo</TabsTrigger>
-          <TabsTrigger value="inicio">Página inicial</TabsTrigger>
-          <TabsTrigger value="rodape">Rodapé</TabsTrigger>
-          <TabsTrigger value="pagamento">Pagamento e entrega</TabsTrigger>
-          <TabsTrigger value="promocoes">Cupons, promoções e frete</TabsTrigger>
-          <TabsTrigger value="anuncios">Anúncios e Feed</TabsTrigger>
-          <TabsTrigger value="mensagens">Mensagens WhatsApp</TabsTrigger>
-          <TabsTrigger value="recuperacao">Recuperação e clientes</TabsTrigger>
-          <TabsTrigger value="dominio"><Globe className="h-4 w-4 mr-1" />Domínio</TabsTrigger>
-          {s.id && <TabsTrigger value="pedidos">Pedidos</TabsTrigger>}
-        </TabsList>
+      <Tabs key={view} defaultValue={groups[view][0][0]}>
+        {groups[view].length > 1 && <TabsList className="flex flex-wrap h-auto gap-1 bg-transparent border-b border-border rounded-none justify-start">
+          {groups[view].map(([id, label]) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
+        </TabsList>}
         <TabsContent value="geral"><div className="p-4 grid gap-4 md:grid-cols-2">
         <div><Label>Nome da loja</Label><Input value={s.store_name} onChange={(e) => setS({ ...s, store_name: e.target.value })} /></div>
         <div><Label>Endereço da loja</Label>
@@ -144,10 +143,11 @@ export default function StoreSettings() {
         </div>
         <div><Label>WhatsApp que recebe os pedidos (com DDD)</Label><Input value={s.whatsapp || ""} onChange={(e) => setS({ ...s, whatsapp: e.target.value })} placeholder="5511999998888" /></div>
         
+        {[ ["legal_name", "Razão social"], ["cnpj", "CNPJ"], ["state_registration", "Inscrição estadual"], ["address", "Endereço completo"], ["city", "Cidade"], ["state", "UF"] ].map(([key,label]) => <div key={key}><Label htmlFor={`company-${key}`}>{label}</Label><Input id={`company-${key}`} value={s.storefront_config?.company?.[key] || ""} onChange={e=>config("company", {...s.storefront_config?.company, [key]:e.target.value})}/></div>)}
         <div><Label>Horário de funcionamento</Label><Input value={s.opening_hours || ""} onChange={(e) => setS({ ...s, opening_hours: e.target.value })} placeholder="Seg a Sáb, 8h às 18h" /></div>
         </div></TabsContent>
-        <TabsContent value="temas"><StoreThemesGallery store={s} products={previewProducts} onChange={setS} /></TabsContent>
-        <TabsContent value="visual"><div className="p-4 grid gap-6 md:grid-cols-2">
+
+        <TabsContent value="visual"><details className="border-b border-border py-4 mb-4"><summary className="cursor-pointer text-sm font-medium">Escolher um tema</summary><div className="mt-4"><StoreThemesGallery store={s} products={previewProducts} onChange={setS} /></div></details><div className="p-4 grid gap-6 md:grid-cols-2">
         <div className="space-y-4"><ImgField field="logo_url" label="Logo da loja" />
         <ImgField field="banner_url" label="Banner principal" wide /><ImgField field="mobile_banner" label="Banner para celular" wide /></div>
         <div className="space-y-4"><div><Label>Fundo da loja</Label>
@@ -182,7 +182,7 @@ export default function StoreSettings() {
         </div>
         </div></TabsContent>
         <TabsContent value="conteudo"><StoreContentEditor store={s} onConfig={config} section="header" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
-        <TabsContent value="inicio"><StoreHomeEditor store={s} products={previewProducts} onConfig={config}/><StoreThemePreview store={s} products={previewProducts}/></TabsContent>
+        <TabsContent value="inicio"><StoreContentEditor store={s} onConfig={config} section="header" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><StoreHomeEditor store={s} products={previewProducts} onConfig={config}/><StoreThemePreview store={s} products={previewProducts}/></TabsContent>
         <TabsContent value="rodape"><StoreContentEditor store={s} onConfig={config} section="footer" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
         <TabsContent value="pagamento"><Card className="p-4 space-y-4">
         <div className="grid grid-cols-2 gap-2">
@@ -230,14 +230,9 @@ export default function StoreSettings() {
             </div>)}
           </>; })()}
         </Card></TabsContent>
-        <TabsContent value="dominio"><Card className="p-4"><div className="space-y-1 rounded-md border border-border p-3">
-          <Label>Domínio próprio (opcional)</Label>
-          <Input value={s.custom_domain || ""} onChange={(e) => setS({ ...s, custom_domain: e.target.value })} placeholder="minhaloja.com.br" />
-          <p className="text-xs text-muted-foreground">No provedor do domínio (Registro.br, GoDaddy...), crie um registro <b>A</b> para <b>@</b> e <b>www</b> apontando para <b>185.158.133.1</b>. Depois cadastre o mesmo domínio em Configurações → Domínios próprios e clique em Verificar. Subdomínio (ex: loja.minhaloja.com.br): registro A com nome "loja". Quando ativo, ao abrir o domínio a sua loja aparece direto.</p>
-        </div></Card></TabsContent>
-        {s.id && <TabsContent value="pedidos"><OrdersCenter /></TabsContent>}
         <TabsContent value="promocoes"><StorePromotions config={s.storefront_config} setConfig={config} /></TabsContent>
         <TabsContent value="recuperacao"><StoreRecoveryPanel store={s} onConfig={config}/></TabsContent>
+        <TabsContent value="fiscal"><FiscalSettings config={s.storefront_config} onConfig={config}/></TabsContent>
       </Tabs>
     </div>
   );
