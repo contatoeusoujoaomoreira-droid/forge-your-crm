@@ -1,8 +1,9 @@
 ## Loja Clarita Limpeza
-- [ ] Montar a identidade vermelho/azul/branco e composições com fotos enviadas, sem geração paga.
-- [ ] Cadastrar seis produtos com nomes e medidas dos rótulos, preços provisórios e estoque não inventado na conta indicada.
-- [ ] Verificar a prévia autenticada e leitura dos dados da Clarita, sem alterar outras lojas.
-- [ ] Publicar e receber pedidos: aguarda WhatsApp e confirmação de preços/estoque pelo lojista.
+- [x] Montar a identidade vermelho/azul/branco e composições com fotos enviadas, sem geração paga.
+- [x] Cadastrar seis produtos com nomes e medidas dos rótulos, preços provisórios e estoque não inventado na conta indicada.
+- [x] Verificar a prévia autenticada e leitura dos dados da Clarita, sem alterar outras lojas; 12 imagens carregadas, busca e prévia móvel sem transbordamento, 16 testes aprovados.
+- [x] Configurar o WhatsApp provisório (69) 99297-4762 na Clarita.
+- [ ] Publicar e receber pedidos: aguarda confirmação de preços/estoque pelo lojista.
 
 ## Atendimento e produtos opcionais
 - [x] Reunir conexões, triagem e integrações no Atendimento, sem duplicar configurações.
