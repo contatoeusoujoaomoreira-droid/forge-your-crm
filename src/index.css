@@ -13,8 +13,9 @@
     --popover: 0 0% 4%;
     --popover-foreground: 0 0% 95%;
 
-    --primary: 84 81% 44%;
-    --primary-foreground: 0 0% 0%;
+    --primary: 272 63% 36%;
+    --primary-text: 278 75% 76%;
+    --primary-foreground: 0 0% 100%;
 
     --secondary: 0 0% 8%;
     --secondary-foreground: 0 0% 70%;
@@ -22,8 +23,8 @@
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 45%;
 
-    --accent: 84 81% 44%;
-    --accent-foreground: 0 0% 0%;
+    --accent: 272 63% 36%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62.8% 50%;
     --destructive-foreground: 0 0% 98%;
@@ -31,36 +32,36 @@
 
     --border: 0 0% 12%;
     --input: 0 0% 12%;
-    --ring: 84 81% 44%;
+    --ring: 272 63% 36%;
 
     --radius: 0.5rem;
 
     /* Custom tokens */
-    --lime: 84 81% 44%;
-    --lime-light: 84 85% 55%;
-    --lime-dark: 84 70% 30%;
+    --lime: 278 75% 76%;
+    --lime-light: 278 63% 42%;
+    --lime-dark: 261 64% 33%;
 
     --surface: 0 0% 4%;
     --surface-raised: 0 0% 7%;
     --surface-border: 0 0% 12%;
 
-    --gradient-lime: linear-gradient(135deg, hsl(84 81% 44%), hsl(84 85% 55%));
-    --gradient-lime-text: linear-gradient(135deg, hsl(84 85% 55%), hsl(84 90% 65%), hsl(84 81% 44%));
+    --gradient-lime: linear-gradient(135deg, hsl(272 63% 36%), hsl(278 63% 42%));
+    --gradient-lime-text: linear-gradient(135deg, hsl(272 75% 76%), hsl(278 80% 84%), hsl(278 75% 76%));
     --gradient-surface: linear-gradient(180deg, hsl(0 0% 0%), hsl(0 0% 3%));
 
-    --shadow-lime: 0 0 30px -5px hsl(84 81% 44% / 0.15);
-    --shadow-lime-lg: 0 0 60px -10px hsl(84 81% 44% / 0.25);
+    --shadow-lime: 0 0 30px -5px hsl(272 63% 36% / 0.15);
+    --shadow-lime-lg: 0 0 60px -10px hsl(272 63% 36% / 0.25);
 
     --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
     --sidebar-background: 0 0% 3%;
     --sidebar-foreground: 0 0% 70%;
-    --sidebar-primary: 84 81% 44%;
-    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-primary: 272 63% 36%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 0 0% 8%;
     --sidebar-accent-foreground: 0 0% 85%;
     --sidebar-border: 0 0% 12%;
-    --sidebar-ring: 84 81% 44%;
+    --sidebar-ring: 272 63% 36%;
   }
 
   .store-dark {
@@ -132,7 +133,8 @@
     --popover: 0 0% 99%;
     --popover-foreground: 0 0% 5%;
 
-    --primary: 84 81% 38%;
+    --primary: 272 63% 36%;
+    --primary-text: 272 63% 36%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 0 0% 95%;
@@ -141,7 +143,7 @@
     --muted: 0 0% 93%;
     --muted-foreground: 0 0% 40%;
 
-    --accent: 84 81% 38%;
+    --accent: 272 63% 36%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 62.8% 50%;
@@ -149,30 +151,30 @@
 
     --border: 0 0% 88%;
     --input: 0 0% 88%;
-    --ring: 84 81% 38%;
+    --ring: 272 63% 36%;
 
-    --lime: 84 81% 38%;
-    --lime-light: 84 85% 45%;
-    --lime-dark: 84 70% 28%;
+    --lime: 272 63% 36%;
+    --lime-light: 278 63% 42%;
+    --lime-dark: 261 64% 33%;
 
     --surface: 0 0% 98%;
     --surface-raised: 0 0% 96%;
     --surface-border: 0 0% 88%;
 
-    --gradient-lime: linear-gradient(135deg, hsl(84 81% 38%), hsl(84 85% 45%));
-    --gradient-lime-text: linear-gradient(135deg, hsl(84 81% 30%), hsl(84 85% 38%), hsl(84 81% 28%));
+    --gradient-lime: linear-gradient(135deg, hsl(272 63% 36%), hsl(278 63% 42%));
+    --gradient-lime-text: linear-gradient(135deg, hsl(261 64% 33%), hsl(272 63% 36%), hsl(261 64% 33%));
 
-    --shadow-lime: 0 0 30px -5px hsl(84 81% 44% / 0.12);
-    --shadow-lime-lg: 0 0 60px -10px hsl(84 81% 44% / 0.18);
+    --shadow-lime: 0 0 30px -5px hsl(272 63% 36% / 0.12);
+    --shadow-lime-lg: 0 0 60px -10px hsl(272 63% 36% / 0.18);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 0 0% 30%;
-    --sidebar-primary: 84 81% 38%;
+    --sidebar-primary: 272 63% 36%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 0 0% 93%;
     --sidebar-accent-foreground: 0 0% 10%;
     --sidebar-border: 0 0% 88%;
-    --sidebar-ring: 84 81% 38%;
+    --sidebar-ring: 272 63% 36%;
   }
 }
 
@@ -194,11 +196,12 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-body);
-    letter-spacing: -0.025em;
+    letter-spacing: 0;
   }
 }
 
 @layer utilities {
+  .text-primary { color: hsl(var(--primary-text, var(--primary))); }
   .text-warning { color: hsl(var(--warning)); }
   .store-palette-leaf { --primary: 148 58% 30%; --primary-foreground: 0 0% 100%; }
   .store-palette-ocean { --primary: 210 80% 42%; --primary-foreground: 0 0% 100%; }
@@ -213,7 +216,7 @@
   .store-dark.store-palette-rose { --primary: 343 66% 68%; --primary-foreground: 0 0% 5%; }
   .store-dark.store-palette-coral { --primary: 12 86% 65%; --primary-foreground: 0 0% 5%; }
   .store-dark.store-palette-gold { --primary: 42 73% 60%; --primary-foreground: 0 0% 5%; }
-  .storefront { --ring: var(--primary); letter-spacing: 0; }
+  .storefront { --ring: var(--primary); --primary-text: var(--primary); letter-spacing: 0; }
   .storefront { color: hsl(var(--store-body-text, var(--foreground))); }
   .store-header { background: hsl(var(--store-header-bg, var(--background))); color: hsl(var(--store-header-text, var(--foreground))); }
   .store-brand { color: hsl(var(--store-brand-text, var(--store-header-text, var(--foreground)))); }

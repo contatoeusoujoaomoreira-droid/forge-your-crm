@@ -729,68 +729,64 @@ const CRMKanban = ({ focusLeadId }: CRMKanbanProps = {}) => {
   }
 
   return (
-    <div className="space-y-6 p-2">
+    <div className="w-full min-w-0 space-y-5">
       {/* Header Section */}
-      <div className="flex flex-col gap-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 bg-secondary/30 p-1 rounded-lg border border-border">
-            <Button variant={activePipeline ? "secondary" : "ghost"} size="sm" className="h-8 text-xs gap-2"><LayoutGrid className="h-3.5 w-3.5" /> Pipeline</Button>
-            <Button variant="ghost" size="sm" className="h-8 text-xs gap-2 text-muted-foreground"><Users className="h-3.5 w-3.5" /> Gestão de Clientes</Button>
-          </div>
-        </div>
-
-        <div className="space-y-1">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="space-y-1 min-w-0">
           <h1 className="text-2xl font-bold text-foreground tracking-tight">CRM - Gestão de Leads</h1>
           <p className="text-sm text-muted-foreground">Organize e acompanhe seus leads com eficiência</p>
         </div>
+        <div className="flex items-center gap-4 text-sm"><span className="text-muted-foreground"><strong className="text-foreground">{totalLeads}</strong> leads</span><span className="text-muted-foreground"><strong className="text-foreground">{wonLeads.length}</strong> ganhos</span></div>
+        </div>
 
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-2">
+          <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-3">
+            <div className="flex w-full min-w-0 basis-full xl:basis-0 xl:flex-1 flex-wrap items-center gap-2">
               <span className="text-sm font-medium text-muted-foreground">Funil:</span>
-              <select value={activePipeline || ""} onChange={e => setActivePipeline(e.target.value)} className="h-10 bg-secondary/50 border border-border rounded-lg px-4 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-primary/20 min-w-[240px]">
+              <select aria-label="Funil" value={activePipeline || ""} onChange={e => setActivePipeline(e.target.value)} className="h-10 min-w-0 w-full sm:w-auto sm:min-w-[180px] sm:flex-1 bg-secondary/50 border border-border rounded-lg px-4 text-sm font-bold text-foreground outline-none focus:ring-2 focus:ring-primary/20">
                 {pipelines.map(p => <option key={p.id} value={p.id}>{p.name.toUpperCase()}</option>)}
               </select>
               <Button variant="outline" size="sm" className="h-10 gap-2 border-primary/30 text-primary hover:bg-primary/5" onClick={() => setShowNewPipelineDialog(true)}><Plus className="h-4 w-4" /> Novo Funil</Button>
               <Button variant="outline" size="sm" className="h-10 gap-2" disabled={!activePipeline} onClick={() => setShowPipelineMeta(true)} title="Pixel do Meta Ads deste funil"><Globe className="h-4 w-4" /> Pixel do Funil</Button>
 
             </div>
-            <div className="flex items-center gap-1 bg-secondary/30 p-1 rounded-lg border border-border">
+            <div className="flex w-full sm:w-auto max-w-full shrink-0 flex-wrap items-center gap-1 bg-secondary/30 p-1 rounded-lg border border-border">
               <Button variant={view === "kanban" ? "secondary" : "ghost"} size="sm" className="h-8 px-3 gap-2" onClick={() => setView("kanban")}><LayoutGrid className="h-3.5 w-3.5" /> Kanban</Button>
               <Button variant={view === "list" ? "secondary" : "ghost"} size="sm" className="h-8 px-3 gap-2" onClick={() => setView("list")}><List className="h-3.5 w-3.5" /> Lista</Button>
               <Button variant={showDashboard ? "secondary" : "ghost"} size="sm" className="h-8 px-3 gap-2" onClick={() => setShowDashboard(!showDashboard)}><BarChart3 className="h-3.5 w-3.5" /> Dashboard</Button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" className="h-10 border-primary/30 text-primary hover:bg-primary/5 gap-2" onClick={() => setStageDialogOpen(true)}><Settings2 className="h-4 w-4" /> Gerenciar Etapas</Button>
             <Button variant="outline" size="sm" className="h-10 border-blue-500/30 text-blue-500 hover:bg-blue-500/5 gap-2" onClick={() => setShowCapiTests(true)}><Zap className="h-4 w-4" /> Testes CAPI</Button>
             <Button variant="outline" size="sm" className="h-10 border-green-500/30 text-green-500 hover:bg-green-500/5 gap-2" onClick={() => setShowTemplateDialog(true)}><MessageSquare className="h-4 w-4" /> Templates WhatsApp</Button>
-            <Button size="sm" className="h-10 bg-primary text-primary-foreground hover:bg-primary/90 gap-2 font-bold px-4" onClick={() => setGlobalAddOpen(true)}><Plus className="h-5 w-5" /> Novo Lead</Button>
+            <Button size="sm" className="h-10 sm:ml-auto bg-primary text-primary-foreground hover:bg-primary/90 gap-2 font-bold px-4" onClick={() => setGlobalAddOpen(true)}><Plus className="h-5 w-5" /> Novo Lead</Button>
           </div>
         </div>
 
-        <div className="flex items-center gap-4 bg-secondary/20 p-2 rounded-xl border border-border/50">
-          <div className="flex-1 relative">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-secondary/20 p-2 rounded-lg border border-border/50">
+          <div className="min-w-0 w-full flex-1 relative">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input value={searchTerm} onChange={e => setSearchTerm(e.target.value)} placeholder="Buscar por nome, email ou telefone..." className="h-10 pl-10 bg-transparent border-none focus-visible:ring-0 text-sm" />
           </div>
-          <div className="h-6 w-px bg-border" />
+          <div className="hidden sm:block h-6 w-px bg-border" />
           <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)} className="h-10 bg-transparent border-none text-sm text-foreground outline-none px-2 min-w-[160px]">
             <option value="">Todos os estágios</option>
             {pipelineStages.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-muted-foreground mr-2">Filtrar por temperatura:</span>
           {["Todos", "Quente", "Morno", "Frio"].map(temp => (
-            <button key={temp} onClick={() => setFilterPriority(temp)} className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase transition-all ${filterPriority === temp ? "bg-primary text-primary-foreground" : "bg-secondary/50 text-muted-foreground hover:bg-secondary border border-border"}`}>
+            <Button size="sm" variant={filterPriority === temp ? "default" : "outline"} key={temp} onClick={() => setFilterPriority(temp)} className="h-7 px-3 text-[10px] font-bold uppercase">
               {temp === "Quente" && <Flame className="h-3 w-3 inline mr-1" />}
               {temp === "Morno" && <Thermometer className="h-3 w-3 inline mr-1" />}
               {temp === "Frio" && <Snowflake className="h-3 w-3 inline mr-1" />}
               {temp}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -847,12 +843,12 @@ const CRMKanban = ({ focusLeadId }: CRMKanbanProps = {}) => {
 
       {/* Kanban View */}
       {view === "kanban" && (
-        <div className="flex gap-6 overflow-x-auto pb-2 custom-scrollbar h-[calc(100vh-260px)]">
+        <div className="flex gap-4 overflow-x-auto pb-3 safe-scrollbar scroll-smooth motion-reduce:scroll-auto h-[calc(100dvh-300px)] min-h-[480px]">
           {pipelineStages.map((stage, sIdx) => {
             const stageLeads = filteredLeads.filter(l => l.stage_id === stage.id);
             const stageValue = stageLeads.reduce((s, l) => s + (l.value || 0), 0);
             return (
-              <div key={stage.id} className="flex-shrink-0 w-[320px] flex flex-col gap-4 h-full min-h-0" onDragOver={e => e.preventDefault()} onDrop={() => handleDrop(stage.id)}>
+              <div key={stage.id} className="min-w-[300px] flex-1 basis-[300px] flex flex-col gap-4 h-full min-h-0" onDragOver={e => e.preventDefault()} onDrop={() => handleDrop(stage.id)}>
                 <div className="flex flex-col gap-2 p-4 rounded-xl bg-secondary/10 border-t-4" style={{ borderTopColor: stage.color }}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 min-w-0">

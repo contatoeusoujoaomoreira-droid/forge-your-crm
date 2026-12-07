@@ -755,9 +755,9 @@ export default function AutomationHub({ view = "agents" }: { view?: "agents" | "
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
-        <div>
+    <div className="w-full min-w-0 space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
+        <div className="min-w-0 flex-1">
           <h2 className="text-2xl font-bold flex items-center gap-2"><Zap className="text-primary" /> {({agents:"Agentes IA",campaigns:"Disparos e campanhas",connections:"Conexões WhatsApp",integrations:"APIs e integrações"})[view]}</h2>
 
         </div>
@@ -765,8 +765,8 @@ export default function AutomationHub({ view = "agents" }: { view?: "agents" | "
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        {sections[view].length > 1 && <TabsList className="flex-wrap h-auto">
-          {sections[view].filter(id=>id!=="aikeys"||showProvidersTab).map(id=><TabsTrigger key={id} value={id}>{({agents:"Agentes IA",faq:"Perguntas frequentes",apikeys:"Chaves de API",integrations:"Ferramentas externas",aikeys:"Modelos de IA"} as Record<string,string>)[id]||id}</TabsTrigger>)}
+        {sections[view].length > 1 && <TabsList className="flex w-full flex-wrap h-auto gap-1">
+          {sections[view].filter(id=>id!=="aikeys"||showProvidersTab).map(id=><TabsTrigger className="flex-1 whitespace-normal" key={id} value={id}>{({agents:"Agentes IA",faq:"Perguntas frequentes",apikeys:"Chaves de API",integrations:"Ferramentas externas",aikeys:"Modelos de IA"} as Record<string,string>)[id]||id}</TabsTrigger>)}
         </TabsList>}
 
         <TabsContent value="whatsapp" className="space-y-4">

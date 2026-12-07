@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import TeamMembersSection from "./settings/TeamMembersSection";
 import RequestCreditsModal from "./RequestCreditsModal";
+import AccountOverview from "./settings/AccountOverview";
 import {
   Globe, Plus, Trash2, ChevronDown, ChevronRight,
   Info, AlertCircle, CheckCircle2, RefreshCw, ExternalLink,
@@ -194,9 +195,10 @@ const SettingsPage = ({view="account"}:{view?:"account"|"domains"|"team"}) => {
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="w-full min-w-0 space-y-8">
       {/* Account info */}
-      {view === "account" && <section className="space-y-4">
+      {view === "account" && <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 xl:gap-8 items-start">
+      <section className="space-y-4 min-w-0 lg:col-span-2">
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2"><UserIcon className="h-5 w-5 text-primary" /> Minha conta</h2>
           <p className="text-sm text-muted-foreground mt-1">Atualize seus dados de acesso e identificação.</p>
@@ -233,23 +235,14 @@ const SettingsPage = ({view="account"}:{view?:"account"|"domains"|"team"}) => {
           <Button onClick={handleChangePassword} disabled={changingPwd} size="sm">{changingPwd ? "Alterando..." : "Alterar senha"}</Button>
         </div>
 
-        {credits && (
-          <div className="surface-card rounded-lg p-4 flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-3">
-              <Coins className="h-5 w-5 text-primary" />
-              <div>
-                <p className="text-sm font-semibold">Plano <span className="uppercase">{credits.plan}</span></p>
-                <p className="text-[11px] text-muted-foreground">{credits.balance} créditos disponíveis • {credits.monthly} mensais</p>
-              </div>
-            </div>
-            <Button size="sm" variant="outline" onClick={() => setShowReqCredits(true)}>Solicitar créditos</Button>
-          </div>
-        )}
-        <RequestCreditsModal open={showReqCredits} onOpenChange={setShowReqCredits} />
-      </section>}
+      </section>
+      <AccountOverview onRequestCredits={() => setShowReqCredits(true)} />
+      </div>}
 
       {/* Team Members */}
-      {view === "team" && <TeamMembersSection />}
+      {view === "team" && <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 xl:gap-8 items-start"><div className="min-w-0 lg:col-span-2"><TeamMembersSection /></div><AccountOverview onRequestCredits={() => setShowReqCredits(true)} /></div>}
+
+      <RequestCreditsModal open={showReqCredits} onOpenChange={setShowReqCredits} />
 
       {/* Domains Section */}
       {view === "domains" && <section className="space-y-4">

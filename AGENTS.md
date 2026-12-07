@@ -24,6 +24,8 @@
 - HTTP schedules use managed cron authentication, internal function calls carry server credentials, and authenticated browser calls may only run tenant-scoped team alert tests.
 - Financial and RFM calculations page through the owner ledger with stable ordering instead of silently treating a capped first page as the complete history.
 - Dashboard subpages stay within five expandable navigation pillars; appearance, operations and account settings render separately to avoid duplicated controls.
+- Sidebar expansion is separate from the selected page; clicking an active pillar toggles its submenu without resetting the current view.
+- Account and team pages share a session/plan overview without extra polling; desktop uses a fluid two-thirds/one-third grid and mobile stacks the panels.
 - Order alerts use private data-free broadcasts and signed push dispatch with service-only credentials; the messaging worker never caches the app shell.
 - Thermal printing shares an escaped receipt renderer and device-scoped preferences; recorded fiscal fields never imply authorized invoice issuance.
 - Supplier receipts atomically update stock and weighted cost with owner-scoped payables; purchase payments do not duplicate cost of goods in operating expenses.

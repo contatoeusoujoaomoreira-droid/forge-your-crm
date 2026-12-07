@@ -106,6 +106,7 @@ const Dashboard = () => {
   const focusLeadId = searchParams.get("lead");
   const [activeTab, setActiveTab] = useState<Tab>(initialTab);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [expandedPillar, setExpandedPillar] = useState<string | null>(() => pillars.find(p => p.tabs.some(tab => tab === initialTab))?.id ?? "config");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -182,6 +183,9 @@ const Dashboard = () => {
     .map((p) => ({ ...p, visible: p.tabs.map((id) => tabs.find((t) => t.id === id)).filter(Boolean) as typeof tabs }))
     .filter((p) => p.visible.length > 0);
   const activePillar = visiblePillars.find((p) => p.visible.some((t) => t.id === viewTab));
+  useEffect(() => {
+    setExpandedPillar(activePillar?.id ?? null);
+  }, [viewTab, activePillar?.id]);
   const crmTabs = tabs.filter((t) => t.group === "crm");
   const opsTabs = tabs.filter((t) => t.group === "ops");
   const salesTabs = tabs.filter((t) => t.group === "sales");
@@ -240,18 +244,19 @@ const Dashboard = () => {
           </Button>
         </div>
 
-        <nav className="flex-1 py-4 space-y-1 px-2 overflow-y-auto">
+        <nav className="flex-1 py-4 space-y-2 px-2 overflow-y-auto">
           {visiblePillars.map((p) => {
             const Icon = p.icon;
             const active = activePillar?.id === p.id;
+            const expanded = expandedPillar === p.id;
             return (
               <div key={p.id} className="space-y-1">
-                <Button variant="ghost" onClick={() => { setActiveTab(active ? viewTab : p.visible[0].id); }} title={p.label}
+                <Button variant="ghost" aria-expanded={!sidebarCollapsed && expanded} aria-controls={`sidebar-${p.id}`} onClick={() => { setExpandedPillar(expanded ? null : p.id); if (!active) setActiveTab(p.visible[0].id); }} title={p.label}
                   className={`flex items-center gap-3 w-full justify-start rounded-md px-3 py-2.5 text-sm h-auto ${active ? "bg-sidebar-accent text-primary" : "text-sidebar-foreground"} ${sidebarCollapsed ? "justify-center px-2" : ""}`}>
                   <Icon className="h-4 w-4 shrink-0" />
-                  {!sidebarCollapsed && <><span className="flex-1 text-left">{p.label}</span>{active ? <ChevronDown className="h-3 w-3"/> : <ChevronRight className="h-3 w-3"/>}</>}
+                  {!sidebarCollapsed && <><span className="flex-1 text-left">{p.label}</span>{expanded ? <ChevronDown className="h-3 w-3"/> : <ChevronRight className="h-3 w-3"/>}</>}
                 </Button>
-                {active && !sidebarCollapsed && <div className="ml-4 pl-2 border-l border-sidebar-border space-y-0.5 pb-3">
+                {expanded && !sidebarCollapsed && <div id={`sidebar-${p.id}`} className="ml-4 pl-2 border-l border-sidebar-border space-y-0.5 pb-3">
                   {p.visible.map(tab => {const ChildIcon=tab.icon;const count=tab.id==='orders'?operational.pending:0;return <Button key={tab.id} variant="ghost" onClick={()=>{setActiveTab(tab.id);setMobileSidebarOpen(false);}} className={`h-auto min-h-9 w-full justify-start gap-2 px-2 py-2 text-xs whitespace-normal text-left ${viewTab===tab.id?'bg-sidebar-accent text-primary':'text-sidebar-foreground'}`}><ChildIcon className="h-3.5 w-3.5 shrink-0"/><span className="flex-1">{tab.label}</span>{count>0&&<Badge variant="secondary" className="h-5 px-1.5 text-[10px]">{count}</Badge>}</Button>;})}
                 </div>}
               </div>
@@ -259,6 +264,12 @@ const Dashboard = () => {
             );
           })}
         </nav>
+
+        {!sidebarCollapsed && <div className="mx-3 mb-3 border border-sidebar-border rounded-lg p-3 space-y-3">
+          <div className="flex items-center justify-between text-xs"><span className="text-sidebar-foreground">Créditos da conta</span><Zap className="h-3.5 w-3.5 text-primary" /></div>
+          <p className="font-mono text-sm text-sidebar-accent-foreground">{planInfo.creditsBalance.toLocaleString("pt-BR")} <span className="text-xs text-sidebar-foreground">/ {planInfo.creditsMonthly.toLocaleString("pt-BR")}</span></p>
+          <div className="flex gap-1"><Button variant="ghost" size="sm" className="flex-1 text-xs" onClick={() => setShowRequestCredits(true)}>Créditos</Button><Button variant="ghost" size="sm" className="flex-1 text-xs" onClick={() => { setActiveTab("settings"); setMobileSidebarOpen(false); }}>Minha conta</Button></div>
+        </div>}
 
         <div className="border-t border-sidebar-border p-3">
           {!sidebarCollapsed && (

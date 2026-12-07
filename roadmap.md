@@ -1,4 +1,10 @@
 # Evolução da loja e blueprint operacional
+## Ajustes visuais e navegação solicitados
+- [x] Recolher e reabrir submenus ao clicar no mesmo pilar, preservando a página atual.
+- [x] Aplicar o violeta escolhido ao sistema, mantendo contraste e personalização das lojas.
+- [x] Redistribuir Minha conta/Equipe, filtros do CRM e barras do Atendimento em telas grandes e pequenas.
+- [x] Navegação autenticada e telas verificadas de 390 a 2560 px; modos claro/escuro e 11 testes existentes aprovados.
+
 ## Reorganização dos documentos de engenharia
 - [x] Manter cinco pilares e separar operação, aparência e configurações sem duplicar telas.
 - [x] Campos fiscais de produtos/pedidos e layouts 58/80 mm, romaneio e autoimpressão opcional com painel aberto.
