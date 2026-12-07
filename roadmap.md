@@ -1,3 +1,10 @@
+## Modernização profissional das lojas
+- [x] Refinar topo, banners, categorias e cartões para celular, preservando cores e configurações de cada lojista.
+- [x] Compartilhar recomendações automáticas entre detalhes, carrinho e prévias, sem adicionar itens sem consentimento.
+- [x] Incluir redes sociais, bandeiras de pagamento e cadastro de novidades com autorização.
+- [x] Oferecer destaques e ofertas reais configuráveis, sem inventar avaliações, visitantes ou parcelamentos.
+- [x] Validar configurações persistidas, prévia isolada e compra complementar de R$ 15,00 lida pelo lojista e acompanhamento; cadastro autorizado verificado; 52 testes aprovados; 375/390/954/1920 px sem transbordamento. Dados temporários removidos.
+
 ## Cores dos botões e entrega
 - [x] Separar cores de compra e WhatsApp e isolar efeitos da loja do roxo do CRM.
 - [x] Oferecer entrega/retirada e registrar data e horário preferidos nos pedidos, habilitando retirada na Clarita.

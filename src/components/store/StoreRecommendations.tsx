@@ -1,0 +1,9 @@
+import { Plus, Package } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { recommendedProducts } from '@/lib/storeMerchandising';
+export default function StoreRecommendations({ sources, products, cart, onQuantity, config, title = 'Compre junto' }: { sources: any[]; products: any[]; cart: Record<string, number>; onQuantity: (id: string, n: number) => void; config?: any; title?: string }) {
+  if (config?.recommendations_enabled === false) return null;
+  const items = recommendedProducts(sources, products, Object.keys(cart).filter(id => cart[id] > 0));
+  if (!items.length) return null;
+  return <section className="border-t border-border py-5 space-y-3"><h3 className="font-bold text-lg">{title}</h3><div className="grid gap-3 sm:grid-cols-2">{items.map(p => <article key={p.id} className="flex items-center gap-3 rounded-md border border-border p-3 min-w-0 bg-card"><div className="w-16 h-16 shrink-0 bg-background flex items-center justify-center">{(p as any).images?.[0] ? <img src={(p as any).images[0]} alt={p.name} className="w-full h-full object-contain" loading="lazy" /> : <Package className="h-6 w-6 text-muted-foreground" />}</div><div className="min-w-0 flex-1"><p className="text-sm font-medium line-clamp-2">{p.name}</p><p className="text-sm font-bold text-primary mt-1">{Number(p.price).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p></div><Button className="store-buy-button shrink-0" size="icon" aria-label={`Adicionar ${p.name} à cesta`} onClick={() => onQuantity(p.id, (cart[p.id] || 0) + 1)}><Plus className="h-4 w-4" /></Button></article>)}</div></section>;
+}

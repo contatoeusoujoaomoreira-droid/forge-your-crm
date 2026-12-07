@@ -1,0 +1,2 @@
+Payment marks: payment-icons 1.2.1, by Gregoire Segretain and contributors, distributed unmodified under MPL-2.0. License: LICENSE-payment-icons.txt. Source: https://github.com/segstijn/payment-icons and https://registry.npmjs.org/payment-icons/-/payment-icons-1.2.1.tgz (min/flat). Brand marks remain trademarks of their respective owners.
+Pix mark: Simple Icons 11.15.0, CC0-1.0, https://github.com/simple-icons/simple-icons/tree/11.15.0. Source: https://cdn.jsdelivr.net/npm/simple-icons@11.15.0/icons/pix.svg. License: https://creativecommons.org/publicdomain/zero/1.0/.

@@ -1,10 +1,11 @@
 import { deliveryNotes } from "@/lib/storeDelivery";
 import { Label } from "@/components/ui/label";
-import { productWhatsAppUrl } from "@/lib/storeWhatsApp";
 import StorefrontFooter from "@/components/store/StorefrontFooter";
 import StoreHomeSections from "@/components/store/StoreHomeSections";
-import StoreProductGallery from "@/components/store/StoreProductGallery";
-import {productVariants,matchesAttributes,attributeOptions,togetherSelection} from '@/lib/productOptions';
+import StoreProductDetails from "@/components/store/StoreProductDetails";
+import StoreRecommendations from "@/components/store/StoreRecommendations";
+import { StoreFloatingContacts } from "@/components/store/StoreSocialLinks";
+import {matchesAttributes,attributeOptions} from '@/lib/productOptions';
 import { quote, shippingOptions } from "../../supabase/functions/_shared/storePricing";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -158,7 +159,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
 
   return (
     <div className={`min-h-screen bg-background text-foreground pb-24 ${themeClass}`} style={bgStyle}>
-      <StorefrontHeader store={store} q={q} onSearch={setQ} categories={cats} category={cat} onCategory={setCat} count={count} onCart={()=>setOpen(true)} onTrack={()=>{setTrackingToken(localStorage.getItem(`last_order_${store.slug}`) || "");setTracking(true);}} />
+      <StorefrontHeader store={store} products={products} q={q} onSearch={setQ} categories={cats} category={cat} onCategory={setCat} count={count} onCart={()=>setOpen(true)} onTrack={()=>{setTrackingToken(localStorage.getItem(`last_order_${store.slug}`) || "");setTracking(true);}} />
       {!q&&!cat&&!brand&&!Object.values(attributes).some(Boolean)&&<StoreHomeSections store={store} products={products} cart={cart} onQuantity={setQty} onView={setViewItem} onCategory={setCat}/>}
       <section className="max-w-7xl mx-auto px-4 pt-6 flex flex-wrap justify-between items-center gap-3">
         <div><h2 className="text-xl font-bold">{cat || store.storefront_config?.catalog_title || "Produtos"}</h2><p className="text-xs text-muted-foreground">{shown.length} itens</p></div>
@@ -169,15 +170,16 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
         </div>
       </section>
       <main className={`max-w-7xl mx-auto px-4 py-5 grid ${layoutCls.main}`}>
-        {shown.map(p => <StoreProductCard key={p.id} product={p} config={store.storefront_config} whatsapp={store.whatsapp} qty={cart[p.id] || 0} onQuantity={qty=>setQty(p.id,qty)} onView={()=>setViewItem(p)} />)}
+        {shown.map(p => <StoreProductCard key={p.id} product={p} config={store.storefront_config} whatsapp={store.whatsapp} paymentsEnabled={!!store.infinitepay_enabled} qty={cart[p.id] || 0} onQuantity={qty=>setQty(p.id,qty)} onView={()=>setViewItem(p)} />)}
         {shown.length === 0 && <p className="col-span-full text-center text-muted-foreground py-10">Nenhum produto encontrado.</p>}
       </main>
 
+<StoreFloatingContacts store={store} hasCart={count>0}/>
 <StorefrontFooter store={store} onTrack={()=>{setTrackingToken(localStorage.getItem(`last_order_${store.slug}`)||"");setTracking(true);}} />
       {thanks && <ThankYou token={thanks} products={products} themeClass={themeClass} themeStyle={bgStyle} onClose={()=>{setThanks("");search.delete("obrigado");setSearch(search,{replace:true});}} onBuy={(p)=>{setThanks("");setViewItem(p);}} />}
       <OrderTracking open={tracking} onClose={()=>setTracking(false)} token={trackingToken || undefined} store={store} themeClass={themeClass} themeStyle={bgStyle} />
       {count > 0 && (
-        <div className="fixed bottom-0 inset-x-0 p-3 bg-background border-t border-border">
+        <div className="fixed bottom-0 inset-x-0 z-30 p-3 bg-background border-t border-border">
           <Button className="store-buy-button w-full max-w-7xl mx-auto flex h-12 text-base"  onClick={() => setOpen(true)}>
             <ShoppingCart className="h-5 w-5 mr-2" />Ver cesta ({count}) · {brl(total)}
           </Button>
@@ -202,6 +204,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
             {Number(store.storefront_config?.shipping?.free_above || 0) > 0 && fee > 0 && <p className="text-xs text-muted-foreground">Frete grátis acima de {brl(Number(store.storefront_config.shipping.free_above))}.</p>}
             <div className="flex justify-between font-bold border-t border-border pt-2"><span>Total</span><span>{brl(priced.total)}</span></div>
           </div>
+          {count>0&&<StoreRecommendations title="Complete seu pedido" sources={lines.map(l=>l.product)} products={products} cart={cart} onQuantity={setQty} config={store.storefront_config}/>}
           <div className="space-y-2">
             <Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
             <Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
@@ -249,24 +252,9 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
         </SheetContent>
       </Sheet>
       <Dialog open={!!viewItem} onOpenChange={(v) => !v && closeItem()}>
-        <DialogContent className={`max-w-lg max-h-[90vh] overflow-y-auto bg-background text-foreground ${themeClass}`} style={bgStyle}>
-          {viewItem && (() => { const isSvc = viewItem.item_type === "service"; const q = cart[viewItem.id] || 0; return (
-            <div className="space-y-3">
-              <DialogHeader><DialogTitle>{viewItem.name}</DialogTitle></DialogHeader>
-              <StoreProductGallery key={viewItem.id} product={viewItem}/>
-              {productVariants(viewItem,products).length>1&&<div className="flex flex-wrap gap-2">{productVariants(viewItem,products).map(p=><Button key={p.id} variant={p.id===viewItem.id?'default':'outline'} onClick={()=>setViewItem(p)}>{Object.values(p.metadata?.attributes||{}).join(' · ')||p.name}</Button>)}</div>}
-              {viewItem.price != null && <p className="text-xl font-bold">{brl(Number(viewItem.price))}<span className="text-sm font-normal text-muted-foreground"> /{viewItem.unit}</span></p>}
-              {viewItem.description && <p className="text-sm text-muted-foreground whitespace-pre-line">{viewItem.description}</p>}
-              {autoPay || (sending && isSvc) ? <p className="text-sm text-muted-foreground">Abrindo o pagamento...</p> : null}
-              {viewItem.delivery_type === "digital" && <div className="space-y-2 rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">Produto digital: o acesso chega no seu WhatsApp assim que o pagamento for confirmado.</p><Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /><Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} /><Input type="email" placeholder="Seu e-mail (para entrar na área de membros)" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} /></div>}
-              {payError && <p className="text-xs text-destructive">{payError}</p>}
-              {viewItem.price != null && (
-                <Button className="store-buy-button w-full"  disabled={sending || (!isSvc && Number(viewItem.stock_qty)<=0) || (viewItem.delivery_type==="digital" && (!name.trim() || phone.replace(/\D/g,"").length<10 || !/^\S+@\S+\.\S+$/.test(email.trim())))} onClick={() => buyNow(viewItem, isSvc ? 1 : Math.max(1, q))}>{sending ? "Abrindo pagamento..." : isSvc ? "💳 Contratar e pagar agora" : "Comprar na loja"}</Button>
-              )}
-              {!isSvc && <Button variant="outline" className="w-full" disabled={q>=Number(viewItem.stock_qty)} onClick={() => { setQty(viewItem.id, q + 1); closeItem(); }}><ShoppingCart className="h-4 w-4 mr-1" />{q > 0 ? `Adicionar mais um (${q} na cesta)` : "Adicionar à cesta"}</Button>}
-              {togetherSelection(viewItem,products).length>0&&<section className="border-t border-border pt-3 space-y-2"><h3 className="font-semibold">Compre junto</h3>{togetherSelection(viewItem,products).map(p=><div key={p.id} className="flex items-center gap-2"><span className="flex-1 text-sm">{p.name} · {brl(Number(p.price))}</span><Button variant="outline" size="sm" disabled={Number(p.stock_qty)<=Number(cart[p.id]||0)} onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}><Plus className="h-4 w-4"/></Button></div>)}</section>}
-              {productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) && <Button variant="outline" className="store-whatsapp-button w-full" asChild><a href={productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) || undefined} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Comprar no WhatsApp</a></Button>}
-            </div>); })()}
+        <DialogContent className={`max-w-4xl max-h-[90vh] overflow-y-auto bg-background text-foreground ${themeClass}`} style={bgStyle}>
+          <DialogHeader className="sr-only"><DialogTitle>{viewItem?.name || "Produto"}</DialogTitle></DialogHeader>
+          {viewItem && <StoreProductDetails product={viewItem} products={products} store={store} cart={cart} onQuantity={setQty} onView={setViewItem} onBuy={buyNow}/>}
         </DialogContent>
       </Dialog>
     </div>

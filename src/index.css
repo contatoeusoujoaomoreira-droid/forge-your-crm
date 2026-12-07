@@ -229,6 +229,18 @@
   .store-navigation-minimal { background: hsl(var(--store-nav-bg, var(--secondary))); color: hsl(var(--store-nav-text, var(--secondary-foreground))); }
   .store-footer { background: hsl(var(--store-footer-bg, var(--secondary))); color: hsl(var(--store-footer-text, var(--foreground))); }
   .storefront h1, .storefront h2, .storefront h3 { letter-spacing: 0; }
+  .storefront { --store-card-shadow: 0 2px 10px hsl(var(--foreground) / .045); --store-mark-background: 0 0% 100%; --store-offer-background: var(--primary); --store-offer-text: var(--primary-foreground); --store-instagram: 336 78% 43%; --store-instagram-on: 0 0% 100%; }
+  .store-product-card { box-shadow: var(--store-card-shadow); container-type: inline-size; }
+  .store-product-badge { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-radius: 4px; padding: 3px 7px; font-size: 10px; font-weight: 700; }
+  .store-offer-strip { background: hsl(var(--store-offer-background)); color: hsl(var(--store-offer-text)); }
+  .store-payment-mark { background: hsl(var(--store-mark-background)); color: hsl(0 0% 10%); }
+  .store-payment-pix img { filter: invert(46%) sepia(85%) saturate(435%) hue-rotate(121deg); }
+  .store-newsletter { background: hsl(var(--primary) / .05); }
+  .storefront .store-instagram-contact { background: hsl(var(--store-instagram)); color: hsl(var(--store-instagram-on)); border-color: hsl(var(--store-instagram)); }
+  .store-banner-dot { background: hsl(var(--primary) / .25); }
+  .store-banner-dot[aria-pressed="true"] { background: hsl(var(--primary)); }
+  .store-card-buy-row { flex-wrap: nowrap; }
+  @container (max-width: 150px) { .store-card-buy-row { flex-wrap: wrap; } .store-card-buy-row > button { flex-basis: 100%; } }
   .store-font-serif h1, .store-font-serif h2, .store-font-serif h3 { font-family: Georgia, 'Times New Roman', serif; }
   .text-gradient-lime {
     background: var(--gradient-lime-text);

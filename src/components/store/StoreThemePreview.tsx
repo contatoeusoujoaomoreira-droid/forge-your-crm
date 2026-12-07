@@ -8,7 +8,9 @@ import { storeThemeStyle } from '@/lib/storeAppearance';
 import { storeCatalogClasses } from '@/lib/storeThemes';
 import StorefrontHeader from './StorefrontHeader';
 import StoreProductCard from './StoreProductCard';
-import { productWhatsAppUrl } from '@/lib/storeWhatsApp';
+import StoreProductDetails from './StoreProductDetails';
+import StoreRecommendations from './StoreRecommendations';
+import { StoreFloatingContacts } from './StoreSocialLinks';
 
 const DEVICES = [
   {id:'mobile',label:'Celular',icon:Smartphone,width:375,height:700},
@@ -26,17 +28,19 @@ function PreviewContent({store,products}:{store:any;products:any[]}) {
   const categories=Array.from(new Set(products.flatMap(p=>p.category?[String(p.category).split(' / ')[0],String(p.category)]:[])));
   const shown=products.filter(p=>(!cat||p.category===cat||String(p.category).startsWith(cat+' / '))&&(!q||`${p.name} ${p.sku||''}`.toLowerCase().includes(q.toLowerCase())));
   const count=Object.values(cart).reduce((a,b)=>a+b,0);
+  const setQty=(id:string,n:number)=>setCart(c=>{const next={...c};const value=Math.max(0,Math.min(n,Number(products.find(p=>p.id===id)?.stock_qty||0)));if(value)next[id]=value;else delete next[id];return next;});
   return <div className={`min-h-screen bg-background text-foreground ${appearance.className}`} style={appearance.style as React.CSSProperties}>
-    <StorefrontHeader store={store} q={q} onSearch={setQ} categories={categories} category={cat} onCategory={setCat} count={count} onCart={()=>setBasket(v=>!v)} onTrack={()=>setBasket(false)} />
-    {basket && <section className="max-w-7xl mx-auto p-4 border-b border-border"><h2 className="font-bold">Sua cesta · demonstração</h2>{products.filter(p=>cart[p.id]>0).map(p=><p key={p.id} className="text-sm">{cart[p.id]} × {p.name}</p>)}{!count&&<p>Carrinho vazio</p>}</section>}
-    {detail && <section className="max-w-7xl mx-auto p-4 border-b border-border"><h2 className="font-bold">{detail.name}</h2><p>{detail.description}</p><div className="flex flex-wrap gap-2 py-3"><Button className="store-buy-button" disabled={Number(detail.stock_qty)<=0} onClick={()=>{setCart(c=>({...c,[detail.id]:Math.max(1,c[detail.id]||0)}));setDetail(null);setBasket(true);}}><ShoppingCart className="h-4 w-4 mr-1" />Comprar na loja</Button>{productWhatsAppUrl(store.whatsapp,detail.name)&&<Button className="store-whatsapp-button" variant="outline" asChild><a href={productWhatsAppUrl(store.whatsapp,detail.name)||undefined} onClick={e=>e.preventDefault()}><MessageCircle className="h-4 w-4 mr-1" />Comprar no WhatsApp</a></Button>}</div><Button variant="outline" onClick={()=>setDetail(null)}>Fechar produto</Button></section>}
+    <StorefrontHeader preview store={store} products={products} q={q} onSearch={setQ} categories={categories} category={cat} onCategory={setCat} count={count} onCart={()=>setBasket(v=>!v)} onTrack={()=>setBasket(false)} />
+    {basket && <section className="max-w-7xl mx-auto p-4 border-b border-border"><h2 className="font-bold">Sua cesta · demonstração</h2>{products.filter(p=>cart[p.id]>0).map(p=><p key={p.id} className="text-sm">{cart[p.id]} × {p.name}</p>)}{!count&&<p>Carrinho vazio</p>}{count>0&&<StoreRecommendations title="Complete seu pedido" sources={products.filter(p=>cart[p.id]>0)} products={products} cart={cart} onQuantity={setQty} config={store.storefront_config}/>}</section>}
+    {detail && <section className="max-w-7xl mx-auto p-4 border-b border-border"><StoreProductDetails preview product={detail} products={products} store={store} cart={cart} onQuantity={setQty} onView={setDetail} onBuy={(p,n)=>{setQty(p.id,Math.max(cart[p.id]||0,n));setDetail(null);setBasket(true);}}/><Button variant="outline" onClick={()=>setDetail(null)}>Fechar produto</Button></section>}
     {!q&&!cat&&<StoreHomeSections preview store={store} products={products} cart={cart} onView={setDetail} onCategory={setCat} onQuantity={(id,n)=>setCart(c=>({...c,[id]:Math.max(0,Math.min(n,Number(products.find(p=>p.id===id)?.stock_qty||0)))}))}/>}
     <h2 className="max-w-7xl mx-auto px-4 pt-6 text-xl font-bold">{cat||store.storefront_config?.catalog_title||'Produtos'}</h2>
     <main className={`max-w-7xl mx-auto px-4 py-5 grid ${storeCatalogClasses(store.storefront_config).main}`}>
-      {shown.map(p=><StoreProductCard key={p.id} product={p} config={store.storefront_config} whatsapp={store.whatsapp} preview qty={cart[p.id]||0} onView={()=>setDetail(p)} onQuantity={n=>setCart(c=>({...c,[p.id]:Math.max(0,Math.min(n,Number(p.stock_qty||0)))}))} />)}
+      {shown.map(p=><StoreProductCard key={p.id} product={p} config={store.storefront_config} whatsapp={store.whatsapp} paymentsEnabled={!!store.infinitepay_enabled} preview qty={cart[p.id]||0} onView={()=>setDetail(p)} onQuantity={n=>setCart(c=>({...c,[p.id]:Math.max(0,Math.min(n,Number(p.stock_qty||0)))}))} />)}
       {!shown.length&&<div className="col-span-full py-12 text-center text-muted-foreground"><Package className="h-8 w-8 mx-auto mb-2" /><p>{products.length?'Nenhum produto encontrado':'Nenhum produto disponível para demonstração'}</p></div>}
     </main>
-<StorefrontFooter store={store} onTrack={()=>setBasket(false)} />
+<StoreFloatingContacts preview store={store} hasCart={count>0}/>
+<StorefrontFooter preview store={store} onTrack={()=>setBasket(false)} />
   </div>;
 }
 

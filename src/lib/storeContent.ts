@@ -17,7 +17,7 @@ export const STORE_COLOR_FIELDS = [
   ['footer_text','Texto do rodapé','--store-footer-text'],
 ] as const;
 
-export const PAYMENT_METHODS = ['Pix','Visa','Mastercard','Elo','Hipercard','Boleto','Dinheiro'] as const;
+export const PAYMENT_METHODS = ['Pix','Visa','Mastercard','Elo','Hipercard','Amex','Boleto','Dinheiro'] as const;
 export const POLICY_FIELDS = [['delivery_policy','Entrega e prazos'],['returns_policy','Trocas e devoluções'],['privacy_policy','Privacidade'],['terms_policy','Termos de compra']] as const;
 export const BENEFIT_ICONS = ['truck','package','support','card','check'] as const;
 

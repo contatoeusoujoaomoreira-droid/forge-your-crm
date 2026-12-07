@@ -39,3 +39,7 @@
 
 - Product WhatsApp links share a merchant-scoped URL builder across cards and details; preview links never navigate or create orders, so previews stay isolated.
 - Delivery preferences are optional, appended through storeDelivery to persisted order notes and WhatsApp summaries; pickup omits delivery dates, and shipping controls belong to payments/delivery settings.
+
+- Store merchandising shares product detail, recommendation, and payment mark renderers between public shops and isolated previews; automatic complements prioritize explicit choices and in-stock category matches without altering prices or adding items automatically.
+- Promotions and installment displays use explicit catalog metadata, expire visual offers without changing sale prices, and never fabricate visitors, ratings, discounts or payment terms.
+- Store newsletter opt-ins resolve a published enabled store server-side and create email-only CRM contacts with recorded consent, per-origin caps, and no contact disclosure or automatic WhatsApp enrollment.
