@@ -112,7 +112,7 @@ export default function StoreSettings({ view = "appearance" }: { view?: StoreSet
   const url = `${window.location.origin}/loja/${slugify(s.slug || "")}`;
 
   return (
-    <div className="space-y-4 max-w-5xl">
+    <div className="space-y-4 w-full min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold flex items-center gap-2"><ShoppingCart className="h-6 w-6 text-primary" />{titles[view]}</h2>

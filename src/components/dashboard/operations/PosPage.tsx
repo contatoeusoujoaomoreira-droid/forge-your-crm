@@ -115,7 +115,7 @@ export default function PosPage() {
   const pct = goalProgress(sold, goal);
 
   return (
-    <div className="space-y-4 max-w-6xl">
+    <div className="space-y-4 w-full min-w-0">
 
       <Card className="p-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
