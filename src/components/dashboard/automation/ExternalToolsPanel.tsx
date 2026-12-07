@@ -34,10 +34,11 @@ const blank = (kind: Tool["kind"]): Tool => ({
   params: kind === "search" ? IMOVEIS_PARAMS : kind === "lead_push" ? LEAD_PARAMS : [], active: true, auth_type: "api_key", auth_header: "x-api-key", credential: "",
 });
 
-export default function ExternalToolsPanel() {
+export default function ExternalToolsPanel({ view = "integrations" }: { view?: "integrations" | "triage" }) {
   const { user } = useAuth();
   const [tools, setTools] = useState<Tool[]>([]);
   const [triage, setTriage] = useState<any>(null);
+  const [storeUrl, setStoreUrl] = useState("");
   const [agentList, setAgentList] = useState<any[]>([]);
   useEffect(() => { if (!user) return; (supabase as any).from("ai_agents").select("id, name").eq("user_id", user.id).eq("is_active", true).then(({ data }: any) => setAgentList(data || [])); }, [user?.id]);
   const [testArgs, setTestArgs] = useState<Record<number, string>>({});
@@ -66,10 +67,12 @@ export default function ExternalToolsPanel() {
 
   const load = async () => {
     if (!user) return;
-    const [{ data: t }, { data: tr }] = await Promise.all([
+    const [{ data: t }, { data: tr }, { data: store }] = await Promise.all([
       db.from("external_tools").select("*").eq("user_id", user.id).order("created_at"),
       db.from("ai_triage_settings").select("*").eq("user_id", user.id).maybeSingle(),
+      db.from("store_settings").select("slug,is_published").eq("user_id", user.id).maybeSingle(),
     ]);
+    setStoreUrl(store?.is_published && store?.slug ? `https://omnibuildercrm.online/loja/${encodeURIComponent(store.slug)}` : "");
     setTools(previous => [...(t || []), ...previous.filter(tool => !tool.id)]);
     setTriage({ enabled: false, keywords: "", ignore_known_clients: true, triage_message: "", menu_enabled: false, menu_message: "Olá! Como podemos te ajudar? Escolha uma opção:", menu_options: [], menu_only_new: true, ad_auto_detect: true, ad_keywords: "", ad_match_mode: "contains", ad_welcome_enabled: true, direct_open_requests: true, direct_instructions: "", ...(tr || {}) });
   };
@@ -114,7 +117,7 @@ export default function ExternalToolsPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end"><Button size="sm" variant="ghost" onClick={() => setShowGuide(v => !v)}><BookOpen className="h-4 w-4 mr-1" />{showGuide ? "Fechar guia" : "Guia de ajuda"}</Button></div>
+      {view === "integrations" && <><div className="flex justify-end"><Button size="sm" variant="ghost" onClick={() => setShowGuide(v => !v)}><BookOpen className="h-4 w-4 mr-1" />{showGuide ? "Fechar guia" : "Guia de ajuda"}</Button></div>
       {showGuide && <Card className="p-4 space-y-4 border-primary/30">
         <h3 className="font-semibold">Como funciona (passo a passo)</h3>
         <div className="grid gap-4 md:grid-cols-2">
@@ -143,12 +146,19 @@ export default function ExternalToolsPanel() {
           </div>
         </div>
       </Card>}
-      <Card className="p-4 space-y-3">
+      </>}
+      {view === "triage" && <><Card className="p-4 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2"><Filter className="h-4 w-4 text-primary" /><h3 className="font-semibold">Menu de boas-vindas e direcionamento</h3></div>
-          {triage && <Switch checked={!!triage.menu_enabled} onCheckedChange={(v) => setTriage({ ...triage, menu_enabled: v })} />}
+          {triage && <Switch aria-label="Ativar menu de boas-vindas" checked={!!triage.menu_enabled} onCheckedChange={(v) => setTriage({ ...triage, menu_enabled: v })} />}
         </div>
         <p className="text-sm text-muted-foreground">Quando ligado, quem chama no WhatsApp recebe uma mensagem com opções para tocar. Cada opção leva a um destino: um agente de IA, a equipe humana ou só uma resposta.</p>
+        {triage && <Button variant="outline" size="sm" onClick={() => setTriage({ ...triage, menu_message: "Olá! Como podemos ajudar? Escolha uma opção:", menu_options: [
+            { label: "Quero comprar", action: "message", reply: "Olá! Conte quais produtos procura para nossa equipe ajudar." },
+            { label: "Já sou cliente", action: "human", reply: "Olá! Informe seu nome e sua dúvida. Nossa equipe vai atender você." },
+            { label: "Ver site e catálogo", action: "message", reply: storeUrl ? `Confira nosso catálogo: ${storeUrl}` : "Nossa equipe vai enviar o endereço do site e do catálogo para você." },
+            { label: "Falar com a equipe", action: "human", reply: "Certo! Nossa equipe dará continuidade ao atendimento." }
+          ] })}><Plus className="h-4 w-4 mr-1"/>Usar modelo sem IA</Button>}
         {triage?.menu_enabled && (<>
           <div><Label>Mensagem inicial</Label><Textarea rows={2} value={triage.menu_message || ""} onChange={(e) => setTriage({ ...triage, menu_message: e.target.value })} /></div>
           {(triage.menu_options || []).map((o: any, k: number) => {
@@ -207,7 +217,8 @@ export default function ExternalToolsPanel() {
         </>)}
       </Card>
 
-      <Card className="p-4 space-y-2">
+      </>}
+      {view === "integrations" && <><Card className="p-4 space-y-2">
         <div className="flex items-center gap-2"><Plug className="h-4 w-4 text-primary" /><h3 className="font-semibold">Integrações com outros sistemas (API)</h3></div>
         <p className="text-sm text-muted-foreground">O agente de IA usa estas integrações para buscar dados (produtos, estoque, catálogo, pedidos) e enviar leads para o CRM do outro sistema.</p>
         <div className="flex gap-2 flex-wrap">
@@ -268,7 +279,7 @@ export default function ExternalToolsPanel() {
           {testOut[i] && <pre className="text-xs bg-muted p-2 rounded max-h-60 overflow-auto whitespace-pre-wrap">{testOut[i]}</pre>}
           </>}
         </Card>
-      ))}
+      ))}</>}
     </div>
   );
 }

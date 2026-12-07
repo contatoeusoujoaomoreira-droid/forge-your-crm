@@ -108,10 +108,10 @@ const PROVIDER_HINTS: Record<string, { base: string; tokenLabel: string; instanc
 };
 
 
-export default function AutomationHub({ view = "agents" }: { view?: "agents" | "campaigns" | "connections" | "integrations" }) {
+export default function AutomationHub({ view = "agents" }: { view?: "agents" | "campaigns" | "connections" | "integrations" | "triage" }) {
   const { user, isSuperAdmin, userPermissions } = useAuth();
   const showProvidersTab = isSuperAdmin || (userPermissions?.providers_tab === true);
-  const sections = {agents: ["agents", "faq"], campaigns: ["campaigns"], connections: ["whatsapp"], integrations: ["apikeys", "integrations", "aikeys"]};
+  const sections = {triage: ["triage"], agents: ["agents", "faq"], campaigns: ["campaigns"], connections: ["whatsapp"], integrations: ["apikeys", "integrations", "aikeys"]};
   const [tab, setTab] = useState(sections[view][0]);
   useEffect(()=>setTab(sections[view][0]),[view]);
   const [waConfigs, setWaConfigs] = useState<any[]>([]);
@@ -758,10 +758,10 @@ export default function AutomationHub({ view = "agents" }: { view?: "agents" | "
     <div className="w-full min-w-0 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 w-full">
         <div className="min-w-0 flex-1">
-          <h2 className="text-2xl font-bold flex items-center gap-2"><Zap className="text-primary" /> {({agents:"Agentes IA",campaigns:"Disparos e campanhas",connections:"Conexões WhatsApp",integrations:"APIs e integrações"})[view]}</h2>
+          <h2 className="text-2xl font-bold flex items-center gap-2"><Zap className="text-primary" /> {({agents:"Agentes IA",campaigns:"Disparos e campanhas",connections:"Conexões WhatsApp",integrations:"APIs e integrações",triage:"Menu inicial e mensagens"})[view]}</h2>
 
         </div>
-        <CreditsBadge />
+        {view !== "triage" && <CreditsBadge />}
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
@@ -1325,7 +1325,8 @@ export default function AutomationHub({ view = "agents" }: { view?: "agents" | "
         </TabsContent>
         )}
       <TabsContent value="faq"><FAQPanel /></TabsContent>
-      <TabsContent value="integrations"><ExternalToolsPanel /></TabsContent>
+      <TabsContent value="integrations"><ExternalToolsPanel view="integrations" /></TabsContent>
+      <TabsContent value="triage"><ExternalToolsPanel view="triage" /></TabsContent>
         <TabsContent value="campaigns" className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium">
             Campanhas de prospecção

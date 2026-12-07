@@ -30,3 +30,6 @@
 - Thermal printing shares an escaped receipt renderer and device-scoped preferences; recorded fiscal fields never imply authorized invoice issuance.
 - Supplier receipts atomically update stock and weighted cost with owner-scoped payables; purchase payments do not duplicate cost of goods in operating expenses.
 - Dispatch and courier settlements use owner-scoped transactional functions to preserve assignment and prevent duplicate settlement.
+
+- Atendimento owns connection, integration and welcome-menu navigation; welcome settings and external tools render separately while retaining their existing persistence.
+- Product variation controls infer legacy groups and honor an explicit optional flag; disabling variants preserves SKU metadata and never changes stock or prices.

@@ -1,3 +1,10 @@
+## Atendimento e produtos opcionais
+- [x] Reunir conexões, triagem e integrações no Atendimento, sem duplicar configurações.
+- [x] Mensagens prontas editáveis sem IA e variações opcionais com SKUs preservados.
+- [x] Atualizar descrições e remover compartilhamento antigo.
+- [ ] Substituir logo e imagem social: aguarda arquivo original atualizado do usuário.
+- [x] Navegação autenticada verificada em 390/954/1920px sem salvar dados; 28 testes aprovados.
+
 # Evolução da loja e blueprint operacional
 ## Ajustes visuais e navegação solicitados
 - [x] Recolher e reabrir submenus ao clicar no mesmo pilar, preservando a página atual.

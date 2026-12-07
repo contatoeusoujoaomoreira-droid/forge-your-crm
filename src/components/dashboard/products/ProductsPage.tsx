@@ -14,6 +14,7 @@ import { STORE_IMAGE_ACCEPT, validateStoreImage } from "@/lib/storeAppearance";
 import { toast } from "sonner";
 import CatalogImporter from "./CatalogImporter";
 import ProductOptionsEditor from './ProductOptionsEditor';
+import {hasProductVariations} from '@/lib/productOptions';
 import ProductFiscalFields from './ProductFiscalFields';
 import { validateProductFiscal, type ProductFiscal } from '../../../../supabase/functions/_shared/fiscalFields';
 import { Plus, Upload, FileCode, Download, Pencil, Trash2, Package, AlertTriangle, Search, Webhook, History, Link2, Copy } from "lucide-react";
@@ -330,7 +331,7 @@ export default function ProductsPage() {
               <ProductOptionsEditor value={edit.metadata} products={items} id={edit.id} onChange={metadata=>setEdit({...edit,metadata})}/>
               <ProductFiscalFields value={edit} onChange={patch=>setEdit({...edit,...patch})}/>
               <div className="col-span-2 flex justify-end gap-2 pt-2">
-                {edit.id&&<Button variant="outline" onClick={()=>setEdit({...edit,id:undefined,name:edit.name+' — nova variação',sku:null,barcode:null,stock_qty:0})}>Duplicar variação</Button>}
+                {edit.id&&hasProductVariations(edit)&&<Button variant="outline" onClick={()=>setEdit({...edit,id:undefined,name:edit.name+' — nova variação',sku:null,barcode:null,stock_qty:0})}>Duplicar variação</Button>}
                 <Button variant="ghost" onClick={() => setEdit(null)}>Cancelar</Button>
                 <Button onClick={save} disabled={saving}>{saving ? "Salvando..." : "Salvar"}</Button>
               </div>

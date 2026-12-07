@@ -1,4 +1,5 @@
-export function productVariants(product:any,products:any[]){const group=String(product.metadata?.variant_group||'').trim();return group?products.filter(p=>p.metadata?.variant_group===group):[];}
+export function hasProductVariations(product:any) { return product.metadata?.has_variations ?? !!String(product.metadata?.variant_group || "").trim(); }
+export function productVariants(product:any,products:any[]){const group=String(product.metadata?.variant_group||'').trim();return hasProductVariations(product)&&group?products.filter(p=>hasProductVariations(p)&&String(p.metadata?.variant_group||'').trim()===group):[];}
 export function matchesAttributes(p:any,filters:Record<string,string>){return Object.entries(filters).every(([k,v])=>!v||String(p.metadata?.attributes?.[k]||'')===v);}
 export function attributeOptions(products:any[]){const map:Record<string,Set<string>>={};for(const p of products)for(const [k,v]of Object.entries(p.metadata?.attributes||{})){if(v==null||v==='')continue;(map[k]??=new Set()).add(String(v));}return Object.entries(map).map(([key,values])=>({key,values:[...values].sort()}));}
 export function togetherSelection(product:any,products:any[]){return products.filter(p=>(product.metadata?.related_product_ids||[]).includes(p.id)&&p.id!==product.id);}

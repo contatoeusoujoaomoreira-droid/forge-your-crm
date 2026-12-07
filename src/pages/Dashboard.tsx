@@ -69,6 +69,7 @@ const allTabs = [
   { id: "fiscal", label: "Fiscal e NFC-e", icon: FileCheck, group: "system" },
   { id: "commerce", label: "Pagamentos e canais", icon: Globe, group: "system" },
   { id: "order-messages", label: "Mensagens de pedidos", icon: MessageCircle, group: "system" },
+  { id: "triage", label: "Menu inicial e mensagens", icon: MessageCircle, group: "tools" },
   { id: "automation", label: "Agentes IA", icon: Zap, group: "tools" },
   { id: "chat", label: "Inbox WhatsApp", icon: MessageCircle, group: "comms" },
   { id: "settings", label: "Minha conta", icon: Settings, group: "system" },
@@ -80,10 +81,10 @@ type Tab = (typeof allTabs)[number]["id"];
 // 5 pilares: cada um agrupa abas existentes (links antigos ?tab=... continuam funcionando).
 const pillars = [
   { id: "painel", label: "Painel", icon: BarChart3, tabs: ["analytics", "reports", "tracking"] },
-  { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "automation", "campaigns"] },
+  { id: "atendimento", label: "Atendimento", icon: MessageCircle, tabs: ["chat", "triage", "automation", "connections", "integrations", "campaigns"] },
   { id: "crm", label: "CRM & Clientes", icon: Users, tabs: ["crm", "clients", "rfm", "import", "imported"] },
   { id: "vendas", label: "Omni Vendas", icon: ShoppingCart, tabs: ["orders", "dispatch", "pos", "products", "stock", "purchases", "finance", "promotions", "recovery", "store"] },
-  { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "company", "connections", "team", "alerts", "printing", "fiscal", "commerce", "order-messages", "domains", "integrations", "admin"] },
+  { id: "config", label: "Configurações", icon: Settings, tabs: ["settings", "company", "team", "alerts", "printing", "fiscal", "commerce", "order-messages", "domains", "admin"] },
 ] as const;
 
 interface Notification {
@@ -174,7 +175,7 @@ const Dashboard = () => {
     if (tab.id === "admin") return isSuperAdmin;
     if (isSuperAdmin) return true;
     if (["settings", "alerts", "printing", "domains", "team"].includes(tab.id)) return true;
-    const inherited: Record<string,string> = {reports:"analytics",campaigns:"automation",connections:"automation",integrations:"automation",domains:"settings",team:"settings",dispatch:"orders",purchases:"stock",finance:"pos",promotions:"store",recovery:"store",rfm:"clients",company:"store",fiscal:"store",commerce:"store","order-messages":"store"};
+    const inherited: Record<string,string> = {triage:"automation",reports:"analytics",campaigns:"automation",connections:"automation",integrations:"automation",domains:"settings",team:"settings",dispatch:"orders",purchases:"stock",finance:"pos",promotions:"store",recovery:"store",rfm:"clients",company:"store",fiscal:"store",commerce:"store","order-messages":"store"};
     return !!userPermissions && userPermissions[inherited[tab.id] || tab.id] === true;
   });
 
@@ -397,6 +398,7 @@ const Dashboard = () => {
             {viewTab === "orders" && <OrdersCenter />}
             {viewTab === "stock" && <StockPage />}
             {viewTab === "pos" && <PosPage />}
+            {viewTab === "triage" && <AutomationHub key="triage" view="triage"/>}
             {viewTab === "automation" && <AutomationHub key="agents" view="agents"/>}
             {viewTab === "campaigns" && <AutomationHub key="campaigns" view="campaigns"/>}
             {viewTab === "connections" && <AutomationHub key="connections" view="connections"/>}
