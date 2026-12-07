@@ -11,7 +11,7 @@
 - Store agent actions use explicit per-agent permissions; confirmed orders share the store order ledger and stock trigger instead of decrementing stock separately.
 - InfinitePay confirmations verify transaction, invoice and order amount before marking payment as paid; fulfillment status stays independent and duplicate callbacks do not notify twice.
 - Storefront appearance values are scoped CSS tokens, and store uploads share raster validation and recommended image dimensions.
-- Storefront buttons derive their background from the store primary token, never the CRM gradient, to keep merchant branding isolated.
+- Storefront buttons use isolated purchase/WhatsApp tokens with primary/green fallbacks; store interaction accents never inherit CRM colors, preserving independent merchant branding.
 - Legacy public checkout inserts validate published catalog prices, totals and pending status; storefront inserts use server validation and atomic stock reservation to prevent forged orders and overselling.
 - Member-area access is granted server-side only after confirmed payment (shared members helper) and read through the token-checked members function, so lessons never leak to unpaid visitors.
 
@@ -38,3 +38,4 @@
 - Use the shared OmniBrand renderer and one generated symbol for website, login and sidebar; derive the favicon and social composition from the same mark to prevent identity drift.
 
 - Product WhatsApp links share a merchant-scoped URL builder across cards and details; preview links never navigate or create orders, so previews stay isolated.
+- Delivery preferences are optional, appended through storeDelivery to persisted order notes and WhatsApp summaries; pickup omits delivery dates, and shipping controls belong to payments/delivery settings.

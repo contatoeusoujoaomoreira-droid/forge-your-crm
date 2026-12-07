@@ -1,3 +1,5 @@
+import StoreButtonColors from "./StoreButtonColors";
+import StoreShippingSettings from "./StoreShippingSettings";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -160,6 +162,7 @@ export default function StoreSettings({ view = "appearance" }: { view?: StoreSet
         </div>
         <div><Label>Cor principal</Label>{s.storefront_config?.palette && !s.primary_color ? <Button type="button" variant="outline" className="block mt-1" onClick={()=>setS({...s,primary_color:"#84cc16"})}>Personalizar cor do tema</Button> : <Input aria-label="Cor principal" type="color" className="h-10 w-24 p-1" value={s.primary_color || "#84cc16"} onChange={(e) => setS({ ...s, primary_color: e.target.value })} />}{s.storefront_config?.palette&&s.primary_color&&<Button variant="link" size="sm" onClick={()=>setS({...s,primary_color:null})}>Usar cor original do tema</Button>}</div>
         <div><Label>Mensagem de boas-vindas</Label><Textarea rows={2} value={s.welcome_text || ""} onChange={(e) => setS({ ...s, welcome_text: e.target.value })} placeholder="Ex: Entregamos em toda a região em até 24h!" /></div></div>
+        <StoreButtonColors config={s.storefront_config} primaryColor={s.primary_color} onConfig={config} />
         <div className="md:col-span-2 border-t border-border pt-4 space-y-3"><Label>Modelo da loja</Label>
           <div className="grid gap-2 sm:grid-cols-3">
             {[["grid","Vitrine","Fotos grandes em destaque, ideal para varejo."],["list","Atacado / Distribuidora","Lista compacta com SKU e quantidade rápida."],["compact","Catálogo Express","Cards menores, mais produtos por tela."]].map(([v,l,d]) => (
@@ -185,6 +188,7 @@ export default function StoreSettings({ view = "appearance" }: { view?: StoreSet
         <TabsContent value="inicio"><StoreContentEditor store={s} onConfig={config} section="header" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><StoreHomeEditor store={s} products={previewProducts} onConfig={config}/><StoreThemePreview store={s} products={previewProducts}/></TabsContent>
         <TabsContent value="rodape"><StoreContentEditor store={s} onConfig={config} section="footer" onUploadBanner={file=>uploadImg("extra_banner",file)} uploading={uploading==="extra_banner"} /><h3 className="font-semibold mb-3">Prévia da loja</h3><StoreThemePreview store={s} products={previewProducts} /></TabsContent>
         <TabsContent value="pagamento"><Card className="p-4 space-y-4">
+        <StoreShippingSettings config={s.storefront_config} setConfig={config} />
         <div className="grid grid-cols-2 gap-2">
           <div><Label>Pedido mínimo (R$)</Label><Input type="number" min={0} value={s.min_order ?? 0} onChange={(e) => setS({ ...s, min_order: Math.max(0, Number(e.target.value) || 0) })} /></div>
           <div><Label>Taxa de entrega (R$)</Label><Input type="number" min={0} value={s.delivery_fee ?? 0} onChange={(e) => setS({ ...s, delivery_fee: Math.max(0, Number(e.target.value) || 0) })} /></div>

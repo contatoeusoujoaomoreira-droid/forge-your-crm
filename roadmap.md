@@ -1,3 +1,8 @@
+## Cores dos botões e entrega
+- [x] Separar cores de compra e WhatsApp e isolar efeitos da loja do roxo do CRM.
+- [x] Oferecer entrega/retirada e registrar data e horário preferidos nos pedidos, habilitando retirada na Clarita.
+- [x] Personalização salva sem mudar cor principal; pedido completo com horário lido pelo lojista, celular sem transbordamento, 26 testes aprovados e nenhum WhatsApp enviado.
+
 ## Escolha de compra e estoque de teste
 - [x] Exibir compra na loja e WhatsApp no catálogo, seções e detalhes de todas as lojas, com prévias equivalentes.
 - [x] Seis produtos da Clarita com 10 a 50 unidades disponíveis; pedido real de teste criado e lido pelo acompanhamento, cancelado depois, com estoque de 50 → 49 → 50 confirmado. Nenhuma mensagem enviada.

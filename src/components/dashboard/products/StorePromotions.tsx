@@ -17,9 +17,6 @@ export default function StorePromotions({ config, setConfig }: { config: any; se
   const [coupons, setCoupons] = useState<any[]>([]);
   const [form, setForm] = useState({ code: "", discount_type: "percent", discount_value: "", min_order: "", max_uses: "", expires_at: "" });
   const promo = config?.promo || {};
-  const ship = config?.shipping || {};
-  const zones: { name: string; fee: number }[] = ship.zones || [];
-  const setShip = (v: any) => setConfig("shipping", { ...ship, ...v });
 
   const load = async () => {
     if (!user) return;
@@ -85,21 +82,7 @@ export default function StorePromotions({ config, setConfig }: { config: any; se
         <p className="text-xs text-muted-foreground">Exemplo: 3 itens ou mais = 10% de desconto. Pode ser usado junto com cupom.</p>
       </Card>
 
-      <Card className="p-4 space-y-3">
-        <h3 className="font-semibold">Frete e entrega</h3>
-        <div className="flex items-center gap-2"><Switch checked={!!ship.pickup} onCheckedChange={v => setShip({ pickup: v })} /><Label>Permitir "Retirar na loja" (grátis)</Label></div>
-        <div><Label>Frete grátis para compras acima de (R$) — 0 desliga</Label><Input type="number" min={0} value={ship.free_above ?? 0} onChange={e => setShip({ free_above: Math.max(0, Number(e.target.value) || 0) })} /></div>
-        <Label>Frete por região/cidade (se vazio, usa a taxa de entrega única da aba "Pagamento e entrega")</Label>
-        {zones.map((z, i) => (
-          <div key={i} className="flex gap-2">
-            <Input placeholder="Ex.: Centro, Zona Sul, Campinas" value={z.name} maxLength={60} onChange={e => setShip({ zones: zones.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} />
-            <Input type="number" min={0} className="w-32" value={z.fee} onChange={e => setShip({ zones: zones.map((x, j) => j === i ? { ...x, fee: Math.max(0, Number(e.target.value) || 0) } : x) })} />
-            <Button size="icon" variant="ghost" aria-label="Remover região" onClick={() => setShip({ zones: zones.filter((_, j) => j !== i) })}><Trash2 className="h-4 w-4" /></Button>
-          </div>
-        ))}
-        <Button variant="outline" onClick={() => setShip({ zones: [...zones, { name: "", fee: 0 }] })}><Plus className="h-4 w-4 mr-1" />Adicionar região</Button>
-        <p className="text-xs text-muted-foreground">Promoção e frete são salvos ao clicar em "Salvar loja" no topo.</p>
-      </Card>
+
     </div>
   );
 }

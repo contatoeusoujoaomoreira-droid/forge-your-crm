@@ -1,3 +1,5 @@
+import { deliveryNotes } from "@/lib/storeDelivery";
+import { Label } from "@/components/ui/label";
 import { productWhatsAppUrl } from "@/lib/storeWhatsApp";
 import StorefrontFooter from "@/components/store/StorefrontFooter";
 import StoreHomeSections from "@/components/store/StoreHomeSections";
@@ -89,6 +91,8 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
   const [couponMsg, setCouponMsg] = useState("");
   const shipOpts = shippingOptions(store?.storefront_config, Number(store?.delivery_fee || 0));
   const [shipMethod, setShipMethod] = useState("");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [preferredTime, setPreferredTime] = useState("");
   const method = shipOpts.some(o=>o.id===shipMethod) ? shipMethod : shipOpts[0]?.id;
   const needsAddress = shipOpts.find(o=>o.id===method)?.needsAddress ?? true;
   const priced = quote({ subtotal: total, physicalSubtotal: total, physicalQty: count, config: store?.storefront_config, deliveryFee: Number(store?.delivery_fee || 0), method, hasAddress: !!address.trim(), coupon });
@@ -119,9 +123,10 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
     if (belowMin || sending) return;
     setSending(true); setPayError("");
     try {
-      const order=await createOrder(lines,name.trim(),needsAddress?address.trim():"Retirada na loja",notes.trim());
+      const orderNotes=deliveryNotes(notes,needsAddress && store.storefront_config?.shipping?.preferred_time !== false,preferredDate,preferredTime);
+      const order=await createOrder(lines,name.trim(),needsAddress?address.trim():"Retirada na loja",orderNotes);
       const trackingUrl=`${window.location.origin}${window.location.pathname}?pedido=${order.tracking_token}`;
-      const msg=buildOrderMessage(lines,{name,address,notes,orderNo:order.order_no,storeName:store.store_name,fee})+`\nAcompanhe seu pedido: ${trackingUrl}`;
+      const msg=buildOrderMessage(lines,{name,address:needsAddress?address:"",notes:orderNotes,orderNo:order.order_no,storeName:store.store_name,fee})+`\nAcompanhe seu pedido: ${trackingUrl}`;
       const waUrl=`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(msg)}`;
       if (mode==="pay") { window.location.href=await payment(order); return; }
       setDone({...order,wa_url:waUrl}); setCart({}); setOpen(false);
@@ -173,7 +178,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
       <OrderTracking open={tracking} onClose={()=>setTracking(false)} token={trackingToken || undefined} store={store} themeClass={themeClass} themeStyle={bgStyle} />
       {count > 0 && (
         <div className="fixed bottom-0 inset-x-0 p-3 bg-background border-t border-border">
-          <Button className="w-full max-w-7xl mx-auto flex h-12 text-base"  onClick={() => setOpen(true)}>
+          <Button className="store-buy-button w-full max-w-7xl mx-auto flex h-12 text-base"  onClick={() => setOpen(true)}>
             <ShoppingCart className="h-5 w-5 mr-2" />Ver cesta ({count}) · {brl(total)}
           </Button>
         </div>
@@ -201,19 +206,25 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
             <Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} />
             <Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} />
             <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={marketingConsent} onChange={e=>{setMarketingConsent(e.target.checked);if(!e.target.checked&&recoveryToken)void supabase.functions.invoke('store-recovery',{body:{action:'revoke',slug:store.slug,token:recoveryToken}});}}/>Salvar minha cesta e receber lembretes no WhatsApp (opcional)</label>
-            {shipOpts.length > 1 && <select aria-label="Forma de entrega" className="h-10 w-full px-3 rounded-md bg-background border border-input text-sm" value={method} onChange={e=>setShipMethod(e.target.value)}>{shipOpts.map(o=><option key={o.id} value={o.id}>{o.label}{o.fee>0?` · ${brl(o.fee)}`:" · Grátis"}</option>)}</select>}
+            <Label htmlFor="shipping-choice">Como deseja receber?</Label>
+            <select id="shipping-choice" aria-label="Forma de entrega" className="h-10 w-full px-3 rounded-md bg-background border border-input text-sm" value={method} onChange={e=>setShipMethod(e.target.value)}>{shipOpts.map(o=><option key={o.id} value={o.id}>{o.label}{o.fee>0?` · ${brl(o.fee)}`:" · Grátis"}</option>)}</select>
             <div className="flex gap-2"><Input placeholder="Cupom de desconto" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={40} /><Button type="button" variant="outline" disabled={!couponCode.trim()} onClick={applyCoupon}>Aplicar</Button></div>
             {couponMsg && <p className="text-xs text-muted-foreground">{couponMsg}</p>}
             {needsAddress && <Input placeholder="Endereço de entrega" value={address} onChange={(e) => setAddress(e.target.value)} maxLength={300} />}
-            <Textarea placeholder="Observações (opcional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+            {needsAddress && store.storefront_config?.shipping?.preferred_time !== false && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1"><Label htmlFor="preferred-date">Data preferida para entrega (opcional)</Label><Input id="preferred-date" type="date" value={preferredDate} onChange={e=>setPreferredDate(e.target.value)} /></div>
+              <div className="space-y-1"><Label htmlFor="preferred-time">Melhor horário para entrega (opcional)</Label><Input id="preferred-time" type="time" value={preferredTime} onChange={e=>setPreferredTime(e.target.value)} /></div>
+              <p className="sm:col-span-2 text-xs text-muted-foreground">Data e horário sujeitos à confirmação da loja.</p>
+            </div>}
+            <Textarea placeholder="Observações (opcional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={350} />
             {belowMin && <p className="text-sm text-destructive">Pedido mínimo: {brl(minOrder)}. Faltam {brl(minOrder - total)}.</p>}
             {store.infinitepay_enabled && (
-              <Button className="w-full h-12 text-base"  disabled={!count || !name.trim() || (needsAddress&&!address.trim()) || belowMin || sending} onClick={() => send("pay")}>
+              <Button className="store-buy-button w-full h-12 text-base"  disabled={!count || !name.trim() || (needsAddress&&!address.trim()) || belowMin || sending} onClick={() => send("pay")}>
                 {sending ? "Abrindo pagamento..." : "💳 Pagar agora (Pix ou Cartão)"}
               </Button>
             )}
             {payError && <p className="text-sm text-destructive">{payError}</p>}
-            <Button className="w-full h-12 text-base" variant={store.infinitepay_enabled ? "outline" : "default"}  disabled={!count || !name.trim() || (needsAddress&&!address.trim()) || belowMin || sending} onClick={() => send("whatsapp")}>
+            <Button className="store-whatsapp-button w-full h-12 text-base" variant={store.infinitepay_enabled ? "outline" : "default"}  disabled={!count || !name.trim() || (needsAddress&&!address.trim()) || belowMin || sending} onClick={() => send("whatsapp")}>
               <MessageCircle className="h-5 w-5 mr-2" />{sending ? "Enviando..." : "Enviar pedido no WhatsApp"}
             </Button>
           </div>
@@ -228,6 +239,7 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
               {done.items.map((i: any) => <div key={i.id} className="flex justify-between"><span>{i.qty}x {i.name}</span><span>{brl(i.unit_price * i.qty)}</span></div>)}
               <div className="flex justify-between border-t border-border pt-2"><span>Entrega</span><span>{brl(done.delivery_fee)}</span></div>
               <div className="flex justify-between font-bold"><span>Total</span><span>{brl(done.total)}</span></div>
+              {done.notes && <p className="whitespace-pre-line">{done.notes}</p>}
               <p className="text-xs text-muted-foreground">A loja vai confirmar seu pedido pelo WhatsApp.</p>
               <Button variant="outline" className="w-full" onClick={()=>{setDone(null);setTracking(true);}}>Acompanhar pedido</Button>
               {done.payment_link && <Button className="w-full" asChild><a href={done.payment_link} target="_blank" rel="noreferrer">💳 Pagar agora (Pix ou cartão)</a></Button>}
@@ -249,11 +261,11 @@ export default function StorePublic({ domain }: { domain?: string } = {}) {
               {viewItem.delivery_type === "digital" && <div className="space-y-2 rounded-md border border-border p-3"><p className="text-xs text-muted-foreground">Produto digital: o acesso chega no seu WhatsApp assim que o pagamento for confirmado.</p><Input placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /><Input placeholder="Seu WhatsApp com DDD" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} /><Input type="email" placeholder="Seu e-mail (para entrar na área de membros)" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} /></div>}
               {payError && <p className="text-xs text-destructive">{payError}</p>}
               {viewItem.price != null && (
-                <Button className="w-full"  disabled={sending || (!isSvc && Number(viewItem.stock_qty)<=0) || (viewItem.delivery_type==="digital" && (!name.trim() || phone.replace(/\D/g,"").length<10 || !/^\S+@\S+\.\S+$/.test(email.trim())))} onClick={() => buyNow(viewItem, isSvc ? 1 : Math.max(1, q))}>{sending ? "Abrindo pagamento..." : isSvc ? "💳 Contratar e pagar agora" : "Comprar na loja"}</Button>
+                <Button className="store-buy-button w-full"  disabled={sending || (!isSvc && Number(viewItem.stock_qty)<=0) || (viewItem.delivery_type==="digital" && (!name.trim() || phone.replace(/\D/g,"").length<10 || !/^\S+@\S+\.\S+$/.test(email.trim())))} onClick={() => buyNow(viewItem, isSvc ? 1 : Math.max(1, q))}>{sending ? "Abrindo pagamento..." : isSvc ? "💳 Contratar e pagar agora" : "Comprar na loja"}</Button>
               )}
               {!isSvc && <Button variant="outline" className="w-full" disabled={q>=Number(viewItem.stock_qty)} onClick={() => { setQty(viewItem.id, q + 1); closeItem(); }}><ShoppingCart className="h-4 w-4 mr-1" />{q > 0 ? `Adicionar mais um (${q} na cesta)` : "Adicionar à cesta"}</Button>}
               {togetherSelection(viewItem,products).length>0&&<section className="border-t border-border pt-3 space-y-2"><h3 className="font-semibold">Compre junto</h3>{togetherSelection(viewItem,products).map(p=><div key={p.id} className="flex items-center gap-2"><span className="flex-1 text-sm">{p.name} · {brl(Number(p.price))}</span><Button variant="outline" size="sm" disabled={Number(p.stock_qty)<=Number(cart[p.id]||0)} onClick={()=>setQty(p.id,(cart[p.id]||0)+1)}><Plus className="h-4 w-4"/></Button></div>)}</section>}
-              {productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) && <Button variant="outline" className="w-full text-primary border-primary" asChild><a href={productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) || undefined} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Comprar no WhatsApp</a></Button>}
+              {productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) && <Button variant="outline" className="store-whatsapp-button w-full" asChild><a href={productWhatsAppUrl(store.whatsapp,viewItem.name,q || 1) || undefined} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-1" />Comprar no WhatsApp</a></Button>}
             </div>); })()}
         </DialogContent>
       </Dialog>

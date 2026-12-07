@@ -216,7 +216,11 @@
   .store-dark.store-palette-rose { --primary: 343 66% 68%; --primary-foreground: 0 0% 5%; }
   .store-dark.store-palette-coral { --primary: 12 86% 65%; --primary-foreground: 0 0% 5%; }
   .store-dark.store-palette-gold { --primary: 42 73% 60%; --primary-foreground: 0 0% 5%; }
-  .storefront { --ring: var(--primary); --primary-text: var(--primary); --gradient-lime: linear-gradient(hsl(var(--primary)), hsl(var(--primary))); letter-spacing: 0; }
+  .storefront { --ring: var(--primary); --primary-text: var(--primary); --accent: var(--primary); --accent-foreground: var(--primary-foreground); --store-whatsapp-default: 142 71% 29%; --store-whatsapp-default-hover: 142 76% 23%; --store-on-whatsapp: 0 0% 100%; --gradient-lime: linear-gradient(hsl(var(--primary)), hsl(var(--primary))); letter-spacing: 0; }
+  .storefront .store-buy-button { background: hsl(var(--store-buy-bg, var(--primary))); color: hsl(var(--store-buy-text, var(--primary-foreground))); }
+  .storefront .store-buy-button:hover, .storefront .store-buy-button:active { background: hsl(var(--store-buy-hover, var(--store-buy-bg, var(--primary)))); filter: brightness(.92); opacity: 1; }
+  .storefront .store-whatsapp-button { background: hsl(var(--store-whatsapp-bg, var(--store-whatsapp-default))); color: hsl(var(--store-whatsapp-text, var(--store-on-whatsapp))); border-color: hsl(var(--store-whatsapp-bg, var(--store-whatsapp-default))); }
+  .storefront .store-whatsapp-button:hover, .storefront .store-whatsapp-button:active { background: hsl(var(--store-whatsapp-hover, var(--store-whatsapp-bg, var(--store-whatsapp-default-hover)))); color: hsl(var(--store-whatsapp-text, var(--store-on-whatsapp))); opacity: 1; }
   .storefront { color: hsl(var(--store-body-text, var(--foreground))); }
   .store-header { background: hsl(var(--store-header-bg, var(--background))); color: hsl(var(--store-header-text, var(--foreground))); }
   .store-brand { color: hsl(var(--store-brand-text, var(--store-header-text, var(--foreground)))); }

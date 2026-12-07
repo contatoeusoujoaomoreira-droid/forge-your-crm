@@ -1,4 +1,10 @@
 export const STORE_COLOR_FIELDS = [
+  ['buy_button_bg','Botão Comprar — fundo','--store-buy-bg'],
+  ['buy_button_text','Botão Comprar — texto','--store-buy-text'],
+  ['buy_button_hover','Botão Comprar — destaque','--store-buy-hover'],
+  ['whatsapp_button_bg','Botão WhatsApp — fundo','--store-whatsapp-bg'],
+  ['whatsapp_button_text','Botão WhatsApp — texto','--store-whatsapp-text'],
+  ['whatsapp_button_hover','Botão WhatsApp — destaque','--store-whatsapp-hover'],
   ['header_bg','Fundo do cabeçalho','--store-header-bg'],
   ['header_text','Texto e ícones do cabeçalho','--store-header-text'],
   ['brand_text','Nome da loja','--store-brand-text'],
