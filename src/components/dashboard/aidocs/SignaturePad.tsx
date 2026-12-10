@@ -9,10 +9,13 @@ export default function SignaturePad({ onChange, defaultName = '' }: { onChange:
   const [typed, setTyped] = useState(defaultName);
   const drawing = useRef(false); const dirty = useRef(false);
   const ctx = () => ref.current!.getContext('2d')!;
-  const clear = () => { const c = ref.current!; ctx().clearRect(0, 0, c.width, c.height); dirty.current = false; onChange(null, mode); };
+  // Papel branco desenhado no próprio canvas: a assinatura fica legível no tema escuro e no PDF.
+  const paper = () => { const c = ref.current!, g = ctx(); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); };
+  const clear = () => { paper(); dirty.current = false; onChange(null, mode); };
+  useEffect(() => { paper(); }, []); // eslint-disable-line
   useEffect(() => {
     if (mode !== 'typed' || !ref.current) return;
-    const c = ref.current, g = ctx(); g.clearRect(0, 0, c.width, c.height);
+    const c = ref.current, g = ctx(); paper();
     if (!typed.trim()) return onChange(null, 'typed');
     g.fillStyle = '#111'; g.font = 'italic 46px "Brush Script MT", "Segoe Script", cursive'; g.textBaseline = 'middle'; g.fillText(typed, 16, c.height / 2);
     onChange(c.toDataURL('image/png'), 'typed');

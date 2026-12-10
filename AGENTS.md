@@ -43,3 +43,5 @@
 - Store merchandising shares product detail, recommendation, and payment mark renderers between public shops and isolated previews; automatic complements prioritize explicit choices and in-stock category matches without altering prices or adding items automatically.
 - Promotions and installment displays use explicit catalog metadata, expire visual offers without changing sale prices, and never fabricate visitors, ratings, discounts or payment terms.
 - Store newsletter opt-ins resolve a published enabled store server-side and create email-only CRM contacts with recorded consent, per-origin caps, and no contact disclosure or automatic WhatsApp enrollment.
+
+- AI proposals/contracts (Super Admin only) live in ai_documents with signers/events tables; public pages /p/:slug and /c/:slug read only through the ai-documents function with the per-document token, and signatures record content hash, IP and consent so the signed PDF (shared aiDocumentPdf renderer for client and admin) is evidence-backed.
