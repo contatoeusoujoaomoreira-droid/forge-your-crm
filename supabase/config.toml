@@ -43,3 +43,6 @@ verify_jwt = false
 
 [functions.products-sync]
 verify_jwt = false
+
+[functions.ai-documents]
+verify_jwt = false

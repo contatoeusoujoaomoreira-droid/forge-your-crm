@@ -622,6 +622,326 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_contract_templates: {
+        Row: {
+          body: string
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          owner_id: string
+        }
+        Update: {
+          body?: string
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      ai_document_events: {
+        Row: {
+          actor: string | null
+          created_at: string
+          document_id: string
+          event_type: string
+          id: string
+          ip_address: string | null
+          metadata: NonNullable<Json>
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          document_id: string
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          metadata?: NonNullable<Json>
+          owner_id: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          document_id?: string
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          metadata?: NonNullable<Json>
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_document_events_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "ai_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_document_settings: {
+        Row: {
+          company_cnpj: string | null
+          company_name: string | null
+          enabled: boolean
+          global_instructions: string
+          logo_url: string | null
+          monthly_limit: number
+          owner_id: string
+          primary_color: string | null
+          provider_name: string
+          tone: string
+          updated_at: string
+          whatsapp_message: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_cnpj?: string | null
+          company_name?: string | null
+          enabled?: boolean
+          global_instructions?: string
+          logo_url?: string | null
+          monthly_limit?: number
+          owner_id: string
+          primary_color?: string | null
+          provider_name?: string
+          tone?: string
+          updated_at?: string
+          whatsapp_message?: string
+        }
+        Update: {
+          company_cnpj?: string | null
+          company_name?: string | null
+          enabled?: boolean
+          global_instructions?: string
+          logo_url?: string | null
+          monthly_limit?: number
+          owner_id?: string
+          primary_color?: string | null
+          provider_name?: string
+          tone?: string
+          updated_at?: string
+          whatsapp_message?: string
+        }
+        Relationships: []
+      }
+      ai_document_signers: {
+        Row: {
+          consent_text: string | null
+          content_hash: string | null
+          cpf: string | null
+          created_at: string
+          document_id: string
+          email: string | null
+          id: string
+          ip_address: string | null
+          name: string
+          order_index: number
+          owner_id: string
+          party_role: string
+          signature_image: string | null
+          signature_kind: string | null
+          signed_at: string | null
+          status: string
+          user_agent: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text?: string | null
+          content_hash?: string | null
+          cpf?: string | null
+          created_at?: string
+          document_id: string
+          email?: string | null
+          id?: string
+          ip_address?: string | null
+          name: string
+          order_index?: number
+          owner_id: string
+          party_role?: string
+          signature_image?: string | null
+          signature_kind?: string | null
+          signed_at?: string | null
+          status?: string
+          user_agent?: string | null
+        }
+        Update: {
+          consent_text?: string | null
+          content_hash?: string | null
+          cpf?: string | null
+          created_at?: string
+          document_id?: string
+          email?: string | null
+          id?: string
+          ip_address?: string | null
+          name?: string
+          order_index?: number
+          owner_id?: string
+          party_role?: string
+          signature_image?: string | null
+          signature_kind?: string | null
+          signed_at?: string | null
+          status?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_document_signers_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "ai_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_documents: {
+        Row: {
+          access_token: string
+          ai_warnings: NonNullable<Json>
+          amount: number
+          approved_at: string | null
+          branding: NonNullable<Json>
+          client_company: string | null
+          client_document: string | null
+          client_email: string | null
+          client_name: string | null
+          client_phone: string | null
+          content: string
+          content_hash: string | null
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          doc_type: string
+          expires_at: string | null
+          first_viewed_at: string | null
+          form_data: NonNullable<Json>
+          id: string
+          last_viewed_at: string | null
+          link_active: boolean
+          max_views: number | null
+          number: string
+          open_count: number
+          owner_id: string
+          previous_slugs: string[]
+          sent_at: string | null
+          service_type: string | null
+          signed_at: string | null
+          slug: string
+          source_proposal_id: string | null
+          status: string
+          template_id: string | null
+          title: string
+          updated_at: string
+          versions: NonNullable<Json>
+          view_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string
+          ai_warnings?: NonNullable<Json>
+          amount?: number
+          approved_at?: string | null
+          branding?: NonNullable<Json>
+          client_company?: string | null
+          client_document?: string | null
+          client_email?: string | null
+          client_name?: string | null
+          client_phone?: string | null
+          content?: string
+          content_hash?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          doc_type?: string
+          expires_at?: string | null
+          first_viewed_at?: string | null
+          form_data?: NonNullable<Json>
+          id?: string
+          last_viewed_at?: string | null
+          link_active?: boolean
+          max_views?: number | null
+          number: string
+          open_count?: number
+          owner_id: string
+          previous_slugs?: string[]
+          sent_at?: string | null
+          service_type?: string | null
+          signed_at?: string | null
+          slug: string
+          source_proposal_id?: string | null
+          status?: string
+          template_id?: string | null
+          title?: string
+          updated_at?: string
+          versions?: NonNullable<Json>
+          view_count?: number
+        }
+        Update: {
+          access_token?: string
+          ai_warnings?: NonNullable<Json>
+          amount?: number
+          approved_at?: string | null
+          branding?: NonNullable<Json>
+          client_company?: string | null
+          client_document?: string | null
+          client_email?: string | null
+          client_name?: string | null
+          client_phone?: string | null
+          content?: string
+          content_hash?: string | null
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          doc_type?: string
+          expires_at?: string | null
+          first_viewed_at?: string | null
+          form_data?: NonNullable<Json>
+          id?: string
+          last_viewed_at?: string | null
+          link_active?: boolean
+          max_views?: number | null
+          number?: string
+          open_count?: number
+          owner_id?: string
+          previous_slugs?: string[]
+          sent_at?: string | null
+          service_type?: string | null
+          signed_at?: string | null
+          slug?: string
+          source_proposal_id?: string | null
+          status?: string
+          template_id?: string | null
+          title?: string
+          updated_at?: string
+          versions?: NonNullable<Json>
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_documents_source_proposal_id_fkey"
+            columns: ["source_proposal_id"]
+            isOneToOne: false
+            referencedRelation: "ai_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_provider_configs: {
         Row: {
           api_key_encrypted: string | null
@@ -656,6 +976,52 @@ export type Database = {
           label?: string
           provider?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      ai_saved_signatures: {
+        Row: {
+          cnpj: string | null
+          company: string | null
+          cpf: string | null
+          created_at: string
+          email: string | null
+          holder_name: string
+          id: string
+          image: string
+          kind: string
+          label: string
+          owner_id: string
+          role_title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cnpj?: string | null
+          company?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          holder_name: string
+          id?: string
+          image: string
+          kind?: string
+          label: string
+          owner_id: string
+          role_title?: string | null
+        }
+        Update: {
+          cnpj?: string | null
+          company?: string | null
+          cpf?: string | null
+          created_at?: string
+          email?: string | null
+          holder_name?: string
+          id?: string
+          image?: string
+          kind?: string
+          label?: string
+          owner_id?: string
+          role_title?: string | null
         }
         Relationships: []
       }
