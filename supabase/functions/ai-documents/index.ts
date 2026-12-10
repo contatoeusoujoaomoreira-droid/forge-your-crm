@@ -80,7 +80,7 @@ const publicView = (doc: any, signers: any[]) => ({
   id: doc.id, doc_type: doc.doc_type, number: doc.number, title: doc.title, status: doc.status, content: doc.content,
   client_name: doc.client_name, client_company: doc.client_company, amount: doc.amount, expires_at: doc.expires_at,
   branding: doc.branding, created_at: doc.created_at, signed_at: doc.signed_at, content_hash: doc.content_hash,
-  signers: signers.map(s => ({ id: s.id, party_role: s.party_role, name: s.name, cpf: s.cpf ? s.cpf.replace(/^(\d{3}).*(\d{2})$/, '$1.***.***-$2') : null, order_index: s.order_index, status: s.status, signed_at: s.signed_at, signature_image: s.signature_image, ip_address: s.ip_address, content_hash: s.content_hash })),
+  signers: signers.map(s => ({ id: s.id, party_role: s.party_role, name: s.name, cpf: s.cpf ? s.cpf.replace(/^(\d{3}).*(\d{2})$/, '$1.***.***-$2') : null, order_index: s.order_index, status: s.status, signed_at: s.signed_at, signature_image: s.signature_image, signature_kind: s.signature_kind, ip_address: s.ip_address, content_hash: s.content_hash })),
 });
 
 async function refreshSignStatus(docId: string) {
@@ -136,7 +136,11 @@ Deno.serve(async (req) => {
         if (!doc.content_hash) await admin.from('ai_documents').update({ content_hash: hash }).eq('id', doc.id);
         await event(doc, 'signature_completed', req, { signer: d.data.name });
         const status = await refreshSignStatus(doc.id);
-        if (status === 'signed') await event(doc, 'all_signed', req, {}, 'sistema');
+        if (status === 'signed') {
+          await event(doc, 'all_signed', req, {}, 'sistema');
+          // Finalize on the signature event; downloads may retry a failed finalization without polling.
+          await admin.functions.invoke('ai-document-certificates', { body: { action: 'public_download', slug: doc.slug, token: doc.access_token } });
+        }
         await admin.from('notifications').insert({ user_id: doc.owner_id, type: 'ai_document', title: status === 'signed' ? 'Contrato totalmente assinado' : 'Nova assinatura recebida', message: `${doc.number} — ${d.data.name}`, related_id: doc.id });
       } else return json({ error: 'Ação desconhecida.' }, 400);
       const { data: fresh } = await admin.from('ai_documents').select('*').eq('id', doc.id).single();

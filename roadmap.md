@@ -70,3 +70,9 @@
 # Pendências externas anteriores, fora desta etapa
 - [ ] Pareamento/exclusão OmniConect de teste: aguarda credencial administrativa substituída e instância própria de teste.
 - [ ] Integração Ellite Flats: aguarda endereço/documentação da API e substituição da chave exposta.
+
+## Assinatura empresarial A1
+- [x] Cadastro protegido de certificado .pfx e senha, mantendo assinatura normal.
+- [x] Autorização por contrato e PDF final certificado compartilhado com cliente e Super Admin; finalização por evento sem checagens permanentes.
+- [x] Seis testes de assinatura/segurança e dez de documentos aprovados; A1 artificial e assinatura normal verificados pela empresa e cliente, com PDFs idênticos e assinatura criptográfica validada.
+- [ ] Validar o certificado A1 real da empresa: depende do cadastro protegido pelo titular; sem verificação automática de cadeia/revogação ICP-Brasil ou carimbo do tempo.

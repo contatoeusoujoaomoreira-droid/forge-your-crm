@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { STATUS_LABEL, brl, fmtDate, publicPath, type AiDoc } from '@/lib/aiDocuments';
 import { downloadDocumentPdf } from '@/lib/aiDocumentPdf';
 import DocContent from './DocContent';
+import { certificateCall, saveFinalPdf, type SavedCertificate } from '@/lib/aiDocumentCertificates';
 import { aiCall, logEvent, uniqueSlug } from './api';
 
 const EVENT_LABEL: Record<string, string> = { created: 'Documento criado', edited: 'Documento revisado', approved: 'Aprovado pelo Super Admin', sent: 'Documento enviado', link_opened: 'Link acessado', document_viewed: 'Documento visualizado', proposal_accepted: 'Proposta aprovada', proposal_refused: 'Proposta recusada', signature_completed: 'Assinatura concluída', all_signed: 'Todas as assinaturas concluídas', slug_changed: 'Link alterado', ai_run: 'Ajuste com IA', link_disabled: 'Link desativado' };
@@ -27,6 +28,7 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
   const [settings, setSettings] = useState<any>(null); const [sigs, setSigs] = useState<any[]>([]); const [sigId, setSigId] = useState(''); const [sigConsent, setSigConsent] = useState(false);
   const [slug, setSlug] = useState(''); const [msg, setMsg] = useState(''); const [showQr, setShowQr] = useState(false); const [showDiff, setShowDiff] = useState(false);
   const [ns, setNs] = useState({ name: '', cpf: '', email: '', party_role: 'contratante', order_index: 1 });
+  const [signMethod, setSignMethod] = useState('normal'); const [certificates, setCertificates] = useState<SavedCertificate[]>([]); const [certId, setCertId] = useState('');
   const ta = useRef<HTMLTextAreaElement>(null);
   const load = async () => {
     const [{ data: d }, { data: s }, { data: e }] = await Promise.all([
@@ -39,6 +41,7 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
   useEffect(() => { load();
     supabase.from('ai_document_settings').select('*').maybeSingle().then(({ data }) => setSettings(data));
     supabase.from('ai_saved_signatures').select('*').order('created_at').then(({ data }) => setSigs(data || []));
+    certificateCall<{ certificates: SavedCertificate[] }>('list').then(r => setCertificates(r.certificates)).catch(() => {});
     // eslint-disable-next-line
   }, [id]);
   const link = doc ? `${window.location.origin}${publicPath(doc)}` : '';
@@ -89,22 +92,23 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
     await supabase.from('ai_document_signers').insert({ ...ns, document_id: doc!.id, owner_id: user!.id } as any); setNs({ name: '', cpf: '', email: '', party_role: 'contratante', order_index: ns.order_index + 1 }); load();
   };
   const adminSign = async () => {
-    setBusy('sign'); try { await aiCall('admin_sign', { document_id: doc!.id, signature_id: sigId, consent: sigConsent }); toast.success('Sua assinatura foi aplicada a esta versão.'); setSigConsent(false); load(); } catch (e: any) { toast.error(e.message); } setBusy('');
+    if (!doc) return;
+    setBusy('sign'); try { if (signMethod === 'a1') await certificateCall('authorize', { document_id: doc.id, certificate_id: certId, consent: sigConsent }); else await aiCall('admin_sign', { document_id: doc.id, signature_id: sigId, consent: sigConsent }); toast.success(signMethod === 'a1' ? 'A1 autorizado para o PDF final, após todas as assinaturas.' : 'Sua assinatura foi aplicada a esta versão.'); setSigConsent(false); load(); } catch (e: any) { toast.error(e.message); } setBusy('');
   };
+  const download = async () => { if (!doc) return; if (doc.status !== 'signed') return downloadDocumentPdf({ ...doc, content }, doc.doc_type === 'contract' ? signers : []); setBusy('download'); try { saveFinalPdf(await certificateCall('download', { document_id: doc.id })); } catch (e: any) { toast.error(e.message); } finally { setBusy(''); } };
   const qr = useMemo(() => { if (!showQr || !link) return ''; const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(5); }, [showQr, link]);
   const diff = useMemo(() => {
     const orig = (doc?.versions?.[0]?.content || '').split('\n'); const cur = content.split('\n'); const so = new Set(orig), sc = new Set(cur);
     return [...orig.filter(l => l.trim() && !sc.has(l)).map(l => ({ t: '-', l })), ...cur.filter(l => l.trim() && !so.has(l)).map(l => ({ t: '+', l }))];
   }, [showDiff, content, doc?.versions]);
   if (!doc) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
-  const pdfDoc = { ...doc, content, branding: { company: settings?.company_name, color: settings?.primary_color, ...(doc.branding || {}) } };
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center gap-2">
       <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-1 h-4 w-4" />Voltar</Button>
       <div className="min-w-0 flex-1"><p className="truncate font-bold text-foreground">{doc.title}</p><p className="text-xs text-muted-foreground">{doc.number} • {doc.doc_type === 'proposal' ? 'Proposta' : 'Contrato'} • {brl(doc.amount)}</p></div>
       <Badge>{STATUS_LABEL[doc.status] || doc.status}</Badge>
-      <Button size="sm" variant="outline" onClick={() => downloadDocumentPdf(pdfDoc, doc.doc_type === 'contract' ? signers : [])}><Download className="mr-1 h-4 w-4" />{doc.status === 'signed' ? 'Baixar assinado' : 'PDF'}</Button>
+      <Button size="sm" variant="outline" disabled={busy === 'download'} onClick={download}><Download className="mr-1 h-4 w-4" />{doc.status === 'signed' ? 'Baixar assinado' : 'PDF'}</Button>
     </div>
 
     {!!doc.ai_warnings?.length && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="mb-1 font-semibold text-foreground">Pontos para revisão humana</p><ul className="list-disc pl-5 text-muted-foreground">{doc.ai_warnings.slice(0, 12).map((w: string, i: number) => <li key={i}>{w}</li>)}</ul></div>}
@@ -153,18 +157,20 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
       <p className="font-semibold text-foreground">3. Signatários e assinaturas</p>
       <div className="grid gap-2 md:grid-cols-2">{signers.map(s => <div key={s.id} className="flex items-center gap-3 rounded-lg border border-border p-2">
         {s.signature_image ? <img src={s.signature_image} alt="" className="h-10 w-24 rounded bg-background object-contain" /> : <div className="h-10 w-24 rounded bg-muted" />}
-        <div className="min-w-0 flex-1 text-sm"><p className="truncate font-medium text-foreground">{s.order_index}. {s.name} <span className="text-xs text-muted-foreground">({s.party_role})</span></p><p className="text-xs text-muted-foreground">{s.status === 'signed' ? `Assinou em ${fmtDate(s.signed_at)} • IP ${s.ip_address || '—'}` : 'Pendente'}</p></div>
+        <div className="min-w-0 flex-1 text-sm"><p className="truncate font-medium text-foreground">{s.order_index}. {s.name} <span className="text-xs text-muted-foreground">({s.party_role})</span></p>{s.signature_kind === 'certificate_a1' && <Badge variant="secondary">Certificado A1 autorizado</Badge>}<p className="text-xs text-muted-foreground">{s.status === 'signed' ? `Assinou em ${fmtDate(s.signed_at)} • IP ${s.ip_address || '—'}` : 'Pendente'}</p></div>
         {s.status !== 'signed' && <Button size="icon" variant="ghost" onClick={async () => { await supabase.from('ai_document_signers').delete().eq('id', s.id); load(); }}><Trash2 className="h-4 w-4" /></Button>}
       </div>)}</div>
       <div className="grid gap-2 sm:grid-cols-5"><Input placeholder="Nome" value={ns.name} onChange={e => setNs({ ...ns, name: e.target.value })} /><Input placeholder="CPF" value={ns.cpf} onChange={e => setNs({ ...ns, cpf: e.target.value })} /><Input placeholder="E-mail" value={ns.email} onChange={e => setNs({ ...ns, email: e.target.value })} />
         <Select value={ns.party_role} onValueChange={v => setNs({ ...ns, party_role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="contratante">Contratante</SelectItem><SelectItem value="testemunha">Testemunha</SelectItem><SelectItem value="interveniente">Interveniente</SelectItem></SelectContent></Select>
         <div className="flex gap-2"><Input type="number" min={1} value={ns.order_index} onChange={e => setNs({ ...ns, order_index: Number(e.target.value) || 1 })} title="Ordem" /><Button size="icon" onClick={addSigner}><UserPlus className="h-4 w-4" /></Button></div></div>
       {!signers.some(s => s.party_role === 'contratado' && s.status === 'signed') && <div className="space-y-2 rounded-lg bg-muted/40 p-3">
-        <p className="text-sm font-medium text-foreground">Assinar como contratado antes do envio</p>
+        <p className="text-sm font-medium text-foreground">Assinar como contratado</p>
+        <Select value={signMethod} onValueChange={v => { setSignMethod(v); setSigConsent(false); }}><SelectTrigger className="max-w-sm" aria-label="Método de assinatura da empresa"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="normal">Assinatura normal</SelectItem><SelectItem value="a1">Certificado digital A1</SelectItem></SelectContent></Select>
+        {signMethod === 'a1' ? <div className="space-y-2">{certificates.length ? <><Select value={certId} onValueChange={setCertId}><SelectTrigger className="max-w-sm"><SelectValue placeholder="Escolha o certificado da empresa" /></SelectTrigger><SelectContent>{certificates.map(c => <SelectItem key={c.id} value={c.id} disabled={new Date(c.valid_until) <= new Date()}>{c.label} — {c.holder_name}</SelectItem>)}</SelectContent></Select><label className="flex items-start gap-2 text-xs text-foreground"><Checkbox checked={sigConsent} onCheckedChange={v => setSigConsent(v === true)} />Autorizo o certificado A1 neste contrato e no PDF final com todas as assinaturas.</label><Button size="sm" disabled={!certId || !sigConsent || !!busy || !doc.approved_at || !saved} onClick={adminSign}>{busy === 'sign' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Autorizar assinatura A1</Button><p className="text-xs text-muted-foreground">O selo digital será aplicado no download final, após todas as partes assinarem. Adicione o cliente aos signatários antes de autorizar.</p></> : <p className="text-xs text-muted-foreground">Cadastre seu certificado em “Minhas assinaturas”.</p>}</div> : <>
         {sigs.length ? <><Select value={sigId} onValueChange={setSigId}><SelectTrigger className="max-w-sm"><SelectValue placeholder="Escolha uma assinatura salva" /></SelectTrigger><SelectContent>{sigs.map(s => <SelectItem key={s.id} value={s.id}>{s.label} — {s.holder_name}</SelectItem>)}</SelectContent></Select>
           <label className="flex items-start gap-2 text-xs text-foreground"><Checkbox checked={sigConsent} onCheckedChange={v => setSigConsent(!!v)} />Autorizo expressamente aplicar esta assinatura somente nesta versão do documento {doc.number}.</label>
           <Button size="sm" disabled={!sigId || !sigConsent || busy === 'sign' || !doc.approved_at} onClick={adminSign}>{busy === 'sign' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Assinar minha parte</Button>{!doc.approved_at && <p className="text-xs text-muted-foreground">Aprove o documento primeiro.</p>}</>
-          : <p className="text-xs text-muted-foreground">Cadastre uma assinatura em "Minhas assinaturas".</p>}
+          : <p className="text-xs text-muted-foreground">Cadastre uma assinatura em "Minhas assinaturas".</p>}</> }
       </div>}
     </section>}
 

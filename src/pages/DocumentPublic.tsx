@@ -12,6 +12,7 @@ import DocContent from '@/components/dashboard/aidocs/DocContent';
 import SignaturePad from '@/components/dashboard/aidocs/SignaturePad';
 import { STATUS_LABEL, brl, fmtDate } from '@/lib/aiDocuments';
 import { downloadDocumentPdf } from '@/lib/aiDocumentPdf';
+import { certificateCall, saveFinalPdf } from '@/lib/aiDocumentCertificates';
 
 export default function DocumentPublic() {
   const { slug = '' } = useParams(); const [sp] = useSearchParams(); const token = sp.get('t') || '';
@@ -42,6 +43,7 @@ export default function DocumentPublic() {
   const b = doc.branding || {};
   const mySigner = doc.signers.find((s: any) => s.party_role !== 'contratado' && s.status !== 'signed');
   const allSigned = doc.status === 'signed';
+  const download = async () => { if (!allSigned) return downloadDocumentPdf(doc, doc.signers); setBusy(true); try { saveFinalPdf(await certificateCall('public_download', { slug, token })); } catch (e: any) { toast.error(e.message); } finally { setBusy(false); } };
   const decide = async (decision: 'accepted' | 'refused') => { setBusy(true); try { setDoc((await call('public_decide', { decision, note })).document); toast.success(decision === 'accepted' ? 'Proposta aprovada!' : 'Resposta registrada.'); } catch (e: any) { toast.error(e.message); } setBusy(false); };
   const sign = async () => {
     if (!sig.png) return toast.error('Faça sua assinatura.');
@@ -68,7 +70,7 @@ export default function DocumentPublic() {
         <h2 className="mb-3 font-bold text-foreground">Assinaturas</h2>
         <div className="grid gap-3 sm:grid-cols-2">{doc.signers.map((s: any) => <div key={s.id} className="rounded-lg border border-border p-3">
           {s.signature_image ? <img src={s.signature_image} alt={`Assinatura de ${s.name}`} className="h-16 bg-background object-contain" /> : <div className="h-16" />}
-          <p className="mt-1 text-sm font-semibold text-foreground">{s.name}</p>
+          <p className="mt-1 text-sm font-semibold text-foreground">{s.name}</p>{s.signature_kind === 'certificate_a1' && <Badge variant="secondary">Certificado digital A1 autorizado</Badge>}
           <p className="text-xs text-muted-foreground">{s.party_role} • {s.status === 'signed' ? `assinado em ${fmtDate(s.signed_at)}` : 'pendente'}</p>
         </div>)}</div>
       </section>}
@@ -88,9 +90,9 @@ export default function DocumentPublic() {
       </section>}
 
       <div className="flex flex-wrap gap-2">
-        <Button variant={allSigned ? 'default' : 'outline'} onClick={() => downloadDocumentPdf(doc, doc.signers)}><Download className="mr-1 h-4 w-4" />{allSigned ? 'Baixar contrato assinado (PDF)' : 'Baixar PDF'}</Button>
+        <Button variant={allSigned ? 'default' : 'outline'} disabled={busy} onClick={download}><Download className="mr-1 h-4 w-4" />{allSigned ? 'Baixar contrato assinado (PDF)' : 'Baixar PDF'}</Button>
       </div>
-      <p className="text-center text-xs text-muted-foreground">Assinatura eletrônica com registro de data, hora, IP e versão do conteúdo. Não substitui certificado digital ICP-Brasil.</p>
+      <p className="text-center text-xs text-muted-foreground">{doc.signers.some((s: any) => s.signature_kind === 'certificate_a1') ? 'PDF final com assinatura digital A1 da empresa e evidências das demais partes. Sem validação automática da cadeia ICP-Brasil, revogação ou carimbo do tempo.' : 'Assinatura eletrônica com registro de data, hora, IP e versão do conteúdo. Não substitui certificado digital ICP-Brasil.'}</p>
     </main>
   </div>;
 }

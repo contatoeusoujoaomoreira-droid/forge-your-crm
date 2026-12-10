@@ -653,6 +653,86 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_document_certificate_authorizations: {
+        Row: {
+          authorized_at: string
+          certificate_id: string
+          consent_text: string
+          content_hash: string
+          document_id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          authorized_at?: string
+          certificate_id: string
+          consent_text: string
+          content_hash: string
+          document_id: string
+          owner_id: string
+        }
+        Update: {
+          authorized_at?: string
+          certificate_id?: string
+          consent_text?: string
+          content_hash?: string
+          document_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_document_certificate_authorizations_certificate_id_fkey"
+            columns: ["certificate_id"]
+            isOneToOne: false
+            referencedRelation: "ai_document_certificates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_document_certificate_authorizations_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: true
+            referencedRelation: "ai_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_document_certificates: {
+        Row: {
+          created_at: string
+          encrypted_payload: string
+          holder_name: string
+          id: string
+          issuer: string
+          label: string
+          owner_id: string
+          valid_from: string
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          encrypted_payload: string
+          holder_name: string
+          id?: string
+          issuer: string
+          label: string
+          owner_id: string
+          valid_from: string
+          valid_until: string
+        }
+        Update: {
+          created_at?: string
+          encrypted_payload?: string
+          holder_name?: string
+          id?: string
+          issuer?: string
+          label?: string
+          owner_id?: string
+          valid_from?: string
+          valid_until?: string
+        }
+        Relationships: []
+      }
       ai_document_events: {
         Row: {
           actor: string | null
@@ -690,6 +770,42 @@ export type Database = {
             foreignKeyName: "ai_document_events_document_id_fkey"
             columns: ["document_id"]
             isOneToOne: false
+            referencedRelation: "ai_documents"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_document_final_pdfs: {
+        Row: {
+          certificate_holder: string | null
+          document_id: string
+          owner_id: string
+          pdf_base64: string
+          pdf_sha256: string
+          signed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_holder?: string | null
+          document_id: string
+          owner_id: string
+          pdf_base64: string
+          pdf_sha256: string
+          signed_at?: string
+        }
+        Update: {
+          certificate_holder?: string | null
+          document_id?: string
+          owner_id?: string
+          pdf_base64?: string
+          pdf_sha256?: string
+          signed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_document_final_pdfs_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: true
             referencedRelation: "ai_documents"
             referencedColumns: ["id"]
           },
@@ -5527,6 +5643,19 @@ export type Database = {
         Returns: Json
       }
       approve_credit_request: { Args: { _request_id: string }; Returns: Json }
+      authorize_ai_document_a1: {
+        Args: {
+          p_certificate_id: string
+          p_consent: string
+          p_content: string
+          p_document_id: string
+          p_hash: string
+          p_ip: string
+          p_owner_id: string
+          p_user_agent: string
+        }
+        Returns: undefined
+      }
       cancel_appointment: { Args: { _token: string }; Returns: Json }
       check_rate_limit: {
         Args: {

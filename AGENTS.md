@@ -45,3 +45,5 @@
 - Store newsletter opt-ins resolve a published enabled store server-side and create email-only CRM contacts with recorded consent, per-origin caps, and no contact disclosure or automatic WhatsApp enrollment.
 
 - AI proposals/contracts (Super Admin only) live in ai_documents with signers/events tables; public pages /p/:slug and /c/:slug read only through the ai-documents function with the per-document token, and signatures record content hash, IP and consent so the signed PDF (shared aiDocumentPdf renderer for client and admin) is evidence-backed.
+
+- A1 credentials are AES-GCM encrypted with an environment-only key and tenant-bound context in service-only tables; each contract needs explicit authorization, and final PDFs are server-rendered once and returned byte-for-byte to both parties to preserve the embedded digital signature.

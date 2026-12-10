@@ -211,6 +211,34 @@
       "when": 1796913378713,
       "tag": "0029_ai_documents_module",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796922633190,
+      "tag": "0030_ai_document_a1_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796922698824,
+      "tag": "0031_authorize_ai_document_a1_atomically",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796923010208,
+      "tag": "0032_protect_document_evidence_internal_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796923164048,
+      "tag": "0033_allow_document_owned_delete_cascade",
+      "breakpoints": true
     }
   ]
 }
