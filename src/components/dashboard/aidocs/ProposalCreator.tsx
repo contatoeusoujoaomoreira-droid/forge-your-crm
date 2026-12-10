@@ -7,6 +7,8 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { aiCall, createDoc } from './api';
+import { useLocalDraft } from '@/hooks/useLocalDraft';
+import DraftBanner from './DraftBanner';
 
 const FIELDS: [string, string, boolean?][] = [
   ['Empresa contratante', 'client_company'], ['CNPJ', 'cnpj'], ['Responsável', 'client_name'], ['CPF do responsável', 'cpf'],
@@ -19,6 +21,8 @@ const FIELDS: [string, string, boolean?][] = [
 export default function ProposalCreator({ onCreated }: { onCreated: (id: string) => void }) {
   const { user } = useAuth();
   const [f, setF] = useState<Record<string, string>>({}); const [briefing, setBriefing] = useState(''); const [busy, setBusy] = useState(false);
+  const draft = useLocalDraft(user ? `aidoc-proposal-draft:${user.id}` : null, { f, briefing }, !!briefing.trim() || Object.values(f).some(v => String(v).trim()));
+  const restore = () => { const d = draft.pending!.data; setF(d.f || {}); setBriefing(d.briefing || ''); draft.dismiss(); toast.success('Rascunho recuperado.'); };
   const run = async () => {
     if (!briefing.trim() && !f.service_type) return toast.error('Informe o serviço ou escreva um briefing.');
     setBusy(true);
@@ -29,11 +33,12 @@ export default function ProposalCreator({ onCreated }: { onCreated: (id: string)
         client_company: f.client_company || null, client_name: f.client_name || null, client_email: f.client_email || null, client_phone: f.client_phone || null,
         client_document: f.cnpj || null, service_type: f.service_type || null, amount: Number(String(f.amount || '0').replace(/\./g, '').replace(',', '.')) || 0,
         content: r.content, ai_warnings: r.warnings, form_data: { ...f, briefing } });
-      toast.success('Proposta gerada como rascunho.'); onCreated(doc.id);
+      draft.clear(); toast.success('Proposta gerada como rascunho.'); onCreated(doc.id);
     } catch (e: any) { toast.error(e.message); }
     setBusy(false);
   };
   return <div className="space-y-4">
+    {draft.pending && <DraftBanner label={draft.pending.data.f?.client_company || draft.pending.data.f?.client_name || ''} at={draft.pending.at} onRestore={restore} onDiscard={draft.clear} />}
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {FIELDS.map(([l, k, long]) => <div key={k} className={long ? 'sm:col-span-2 lg:col-span-3' : ''}><Label className="text-xs">{l}</Label>
         {long ? <Textarea rows={2} value={f[k] || ''} onChange={e => setF({ ...f, [k]: e.target.value })} /> : <Input value={f[k] || ''} onChange={e => setF({ ...f, [k]: e.target.value })} />}</div>)}

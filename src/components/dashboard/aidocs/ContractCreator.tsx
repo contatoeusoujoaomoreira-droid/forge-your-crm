@@ -11,6 +11,8 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { BUILTIN_TEMPLATES } from '@/lib/aiDocuments';
 import { aiCall, createDoc, fileToBase64 } from './api';
+import { useLocalDraft } from '@/hooks/useLocalDraft';
+import DraftBanner from './DraftBanner';
 
 const LABELS: Record<string, string> = { contratante: 'Contratante', cnpj: 'CNPJ/CPF do contratante', responsavel: 'Responsável', cpf: 'CPF do responsável', email: 'E-mail', telefone: 'Telefone', endereco: 'Endereço', contratado: 'Contratado', contratado_cnpj: 'CNPJ do contratado', servico: 'Serviço/produto', escopo: 'Escopo', entregaveis: 'Entregáveis', valor_total: 'Valor total (R$)', pagamento: 'Pagamento', prazos: 'Prazos', obrigacoes: 'Obrigações', clausulas: 'Cláusulas comerciais' };
 
@@ -20,6 +22,9 @@ export default function ContractCreator({ onCreated, presetProposal }: { onCreat
   const [proposals, setProposals] = useState<any[]>([]); const [templates, setTemplates] = useState<any[]>(BUILTIN_TEMPLATES);
   const [proposalId, setProposalId] = useState(presetProposal || ''); const [templateId, setTemplateId] = useState('auto');
   const [source, setSource] = useState(''); const [data, setData] = useState<Record<string, any> | null>(null); const [busy, setBusy] = useState('');
+  const draftValue = { mode, proposalId, templateId, source, data };
+  const draft = useLocalDraft(user ? `aidoc-contract-draft:${user.id}` : null, draftValue, !!data);
+  const restore = () => { const d = draft.pending!.data; setMode(d.mode); setProposalId(d.proposalId || ''); setTemplateId(d.templateId || 'auto'); setSource(d.source || ''); setData(d.data); draft.dismiss(); toast.success('Rascunho recuperado.'); };
   useEffect(() => {
     supabase.from('ai_documents').select('id,number,title,content,client_company,client_name,amount').eq('doc_type', 'proposal').order('created_at', { ascending: false }).limit(200).then(({ data }) => setProposals(data || []));
     supabase.from('ai_contract_templates').select('*').eq('is_active', true).then(({ data }) => setTemplates([...(data || []), ...BUILTIN_TEMPLATES]));
@@ -59,11 +64,13 @@ export default function ContractCreator({ onCreated, presetProposal }: { onCreat
         content: r.content, ai_warnings: [`Modelo usado: ${t.name}`, ...r.warnings], source_proposal_id: mode === 'proposal' ? proposalId || null : null,
         template_id: String(t.id).startsWith('builtin') ? null : t.id, form_data: data });
       if (data.responsavel || data.contratante) await supabase.from('ai_document_signers').insert({ document_id: doc.id, owner_id: user!.id, party_role: 'contratante', name: data.responsavel || data.contratante, cpf: data.cpf || null, email: data.email || null, order_index: 1 } as any);
-      toast.success('Contrato gerado como rascunho.'); onCreated(doc.id);
+      draft.clear(); toast.success('Contrato gerado como rascunho.'); onCreated(doc.id);
     } catch (e: any) { toast.error(e.message); }
     setBusy('');
   };
   return <div className="space-y-4">
+    {draft.pending && <DraftBanner label={draft.pending.data.data?.contratante || draft.pending.data.data?.responsavel || ''} at={draft.pending.at} onRestore={restore} onDiscard={draft.clear} />}
+    {data && <p className="text-xs text-muted-foreground">Rascunho salvo automaticamente neste navegador.</p>}
     <div className="flex flex-wrap gap-2"><Button variant={mode === 'proposal' ? 'default' : 'outline'} size="sm" onClick={() => setMode('proposal')}>A partir de proposta do sistema</Button><Button variant={mode === 'file' ? 'default' : 'outline'} size="sm" onClick={() => setMode('file')}>Importar documento externo</Button></div>
     {mode === 'proposal' ? <div className="flex flex-wrap items-end gap-2"><div className="min-w-64 flex-1"><Label className="text-xs">Proposta</Label>
       <Select value={proposalId} onValueChange={setProposalId}><SelectTrigger><SelectValue placeholder="Escolha a proposta" /></SelectTrigger><SelectContent>{proposals.map(p => <SelectItem key={p.id} value={p.id}>{p.number} — {p.client_company || p.client_name || p.title}</SelectItem>)}</SelectContent></Select></div>
