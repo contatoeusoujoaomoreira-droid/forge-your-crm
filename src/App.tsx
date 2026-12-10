@@ -1,3 +1,4 @@
+import DocumentPublic from "./pages/DocumentPublic";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
@@ -58,6 +59,8 @@ const App = () => (
               <Route path="/agendar/:slug" element={<SchedulePublic />} />
               <Route path="/checkout/:slug" element={<CheckoutPublic />} />
               <Route path="/loja/:slug" element={<StorePublic />} />
+              <Route path="/p/:slug" element={<DocumentPublic />} />
+              <Route path="/c/:slug" element={<DocumentPublic />} />
               <Route path="/membros" element={<MembersHome />} />
               <Route path="/membros/:token" element={<MembersPortal />} />
               <Route path="*" element={<NotFound />} />

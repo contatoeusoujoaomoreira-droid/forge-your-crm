@@ -21,6 +21,7 @@ import UserUsageStats from "./superadmin/UserUsageStats";
 import HealthPanel from "./superadmin/HealthPanel";
 import JobsPanel from "./superadmin/JobsPanel";
 import LLMUsagePanel from "./superadmin/LLMUsagePanel";
+import AiDocumentsHub from "./aidocs/AiDocumentsHub";
 import AIProviderSettings from "./automation/AIProviderSettings";
 
 interface ManagedUser {
@@ -249,6 +250,7 @@ const SuperAdminPanel = () => {
       <Tabs defaultValue="users" className="w-full">
         <TabsList className="w-full justify-start flex-wrap h-auto">
           <TabsTrigger value="users"><Users className="h-3 w-3 mr-1" /> Usuários</TabsTrigger>
+          <TabsTrigger value="aidocs"><FileText className="h-3 w-3 mr-1" /> Inteligência Artificial: Propostas & Contratos</TabsTrigger>
           <TabsTrigger value="health"><Activity className="h-3 w-3 mr-1" /> Saúde</TabsTrigger>
           <TabsTrigger value="requests"><Coins className="h-3 w-3 mr-1" /> Solicitações</TabsTrigger>
           <TabsTrigger value="costs"><Settings className="h-3 w-3 mr-1" /> Custos por ação</TabsTrigger>
@@ -258,6 +260,7 @@ const SuperAdminPanel = () => {
           <TabsTrigger value="llm"><BarChart3 className="h-3 w-3 mr-1" /> Custos IA</TabsTrigger>
         </TabsList>
         <TabsContent value="llm" className="pt-4"><LLMUsagePanel /></TabsContent>
+        <TabsContent value="aidocs" className="pt-4"><AiDocumentsHub /></TabsContent>
 
         <TabsContent value="users" className="space-y-4 pt-4">
           <div className="flex items-center justify-end gap-2">

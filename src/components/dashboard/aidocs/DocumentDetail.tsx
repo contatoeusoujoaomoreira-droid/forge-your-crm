@@ -1,0 +1,178 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import qrcode from 'qrcode-generator';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ArrowLeft, CheckCircle2, Copy, Download, ExternalLink, FileSignature, History, Loader2, Mail, MessageCircle, QrCode, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { toast } from 'sonner';
+import { STATUS_LABEL, brl, fmtDate, publicPath, type AiDoc } from '@/lib/aiDocuments';
+import { downloadDocumentPdf } from '@/lib/aiDocumentPdf';
+import DocContent from './DocContent';
+import { aiCall, logEvent, uniqueSlug } from './api';
+
+const EVENT_LABEL: Record<string, string> = { created: 'Documento criado', edited: 'Documento revisado', approved: 'Aprovado pelo Super Admin', sent: 'Documento enviado', link_opened: 'Link acessado', document_viewed: 'Documento visualizado', proposal_accepted: 'Proposta aprovada', proposal_refused: 'Proposta recusada', signature_completed: 'Assinatura concluída', all_signed: 'Todas as assinaturas concluídas', slug_changed: 'Link alterado', ai_run: 'Ajuste com IA', link_disabled: 'Link desativado' };
+const QUICK = ['Melhorar redação', 'Tornar mais formal', 'Detalhar cláusula', 'Simplificar linguagem', 'Identificar riscos', 'Verificar inconsistências', 'Identificar informações faltantes'];
+
+export default function DocumentDetail({ id, onBack, onMakeContract }: { id: string; onBack: () => void; onMakeContract: (proposalId: string) => void }) {
+  const { user } = useAuth();
+  const [doc, setDoc] = useState<AiDoc | null>(null); const [signers, setSigners] = useState<any[]>([]); const [events, setEvents] = useState<any[]>([]);
+  const [content, setContent] = useState(''); const [busy, setBusy] = useState(''); const [saved, setSaved] = useState(true);
+  const [settings, setSettings] = useState<any>(null); const [sigs, setSigs] = useState<any[]>([]); const [sigId, setSigId] = useState(''); const [sigConsent, setSigConsent] = useState(false);
+  const [slug, setSlug] = useState(''); const [msg, setMsg] = useState(''); const [showQr, setShowQr] = useState(false); const [showDiff, setShowDiff] = useState(false);
+  const [ns, setNs] = useState({ name: '', cpf: '', email: '', party_role: 'contratante', order_index: 1 });
+  const ta = useRef<HTMLTextAreaElement>(null);
+  const load = async () => {
+    const [{ data: d }, { data: s }, { data: e }] = await Promise.all([
+      supabase.from('ai_documents').select('*').eq('id', id).single(),
+      supabase.from('ai_document_signers').select('*').eq('document_id', id).order('order_index'),
+      supabase.from('ai_document_events').select('*').eq('document_id', id).order('created_at'),
+    ]);
+    setDoc(d as any); setContent(d?.content || ''); setSlug(d?.slug || ''); setSigners(s || []); setEvents(e || []); setSaved(true);
+  };
+  useEffect(() => { load();
+    supabase.from('ai_document_settings').select('*').maybeSingle().then(({ data }) => setSettings(data));
+    supabase.from('ai_saved_signatures').select('*').order('created_at').then(({ data }) => setSigs(data || []));
+    // eslint-disable-next-line
+  }, [id]);
+  const link = doc ? `${window.location.origin}${publicPath(doc)}` : '';
+  useEffect(() => { if (doc) setMsg((settings?.whatsapp_message || 'Olá, [nome]. Preparei seu documento. Você pode visualizar todos os detalhes pelo link abaixo:\n\n[link]').replace('[nome]', doc.client_name || doc.client_company || '').replace('[link]', link)); }, [doc?.id, settings, link]);
+  const locked = signers.some(s => s.status === 'signed');
+  // Salvamento automático do texto (2s após parar de digitar).
+  useEffect(() => {
+    if (!doc || content === doc.content || locked) return; setSaved(false);
+    const t = setTimeout(async () => {
+      const patch: any = { content, ...(doc.approved_at ? { approved_at: null, status: 'draft' } : {}) };
+      await supabase.from('ai_documents').update(patch).eq('id', doc.id); setDoc({ ...doc, ...patch }); setSaved(true);
+    }, 2000); return () => clearTimeout(t);
+  }, [content]); // eslint-disable-line
+  const update = async (patch: Partial<AiDoc>, ev?: string, meta: Record<string, unknown> = {}) => {
+    const { error } = await supabase.from('ai_documents').update(patch as any).eq('id', doc!.id);
+    if (error) return toast.error('Não foi possível salvar.');
+    if (ev) await logEvent(doc as any, ev, user?.email, meta); await load();
+  };
+  const saveVersion = async () => {
+    const versions = [...(doc!.versions || []), { at: new Date().toISOString(), by: user?.email, note: 'Versão salva manualmente', content }];
+    await update({ content, versions } as any, 'edited', { versions: versions.length }); toast.success('Versão salva no histórico.');
+  };
+  const quick = async (instruction: string) => {
+    const el = ta.current!; const [a, b] = [el.selectionStart, el.selectionEnd]; const sel = content.slice(a, b);
+    if (!sel.trim()) return toast.error('Selecione o trecho no editor primeiro.');
+    setBusy(instruction);
+    try {
+      const r = await aiCall<{ content: string; warnings: string[] }>('ai_edit', { text: sel, instruction, document_id: doc!.id });
+      const analysis = /Identificar|Verificar/.test(instruction);
+      if (analysis) toast.info(r.content.slice(0, 600), { duration: 15000 }); else setContent(content.slice(0, a) + r.content + content.slice(b));
+      if (r.warnings.length) await supabase.from('ai_documents').update({ ai_warnings: [...(doc!.ai_warnings || []), ...r.warnings] }).eq('id', doc!.id);
+    } catch (e: any) { toast.error(e.message); }
+    setBusy('');
+  };
+  const saveSlug = async () => {
+    const want = await uniqueSlug(slug, doc!.id);
+    if (want === doc!.slug) return;
+    await update({ slug: want, previous_slugs: [...(doc!.previous_slugs || []), doc!.slug] } as any, 'slug_changed', { from: doc!.slug, to: want });
+    toast.success(want !== slug ? `Esse endereço já existia; usamos "${want}".` : 'Link atualizado. O endereço anterior continua levando a este documento.');
+  };
+  const markSent = async (via: string) => {
+    if (!doc!.approved_at) { toast.error('Aprove o documento antes de enviar.'); return false; }
+    if (!doc!.sent_at || doc!.status === 'approved') await update({ status: 'sent', sent_at: new Date().toISOString() } as any, 'sent', { via }); else await logEvent(doc as any, 'sent', user?.email, { via });
+    return true;
+  };
+  const addSigner = async () => {
+    if (ns.name.trim().length < 3) return toast.error('Informe o nome do signatário.');
+    await supabase.from('ai_document_signers').insert({ ...ns, document_id: doc!.id, owner_id: user!.id } as any); setNs({ name: '', cpf: '', email: '', party_role: 'contratante', order_index: ns.order_index + 1 }); load();
+  };
+  const adminSign = async () => {
+    setBusy('sign'); try { await aiCall('admin_sign', { document_id: doc!.id, signature_id: sigId, consent: sigConsent }); toast.success('Sua assinatura foi aplicada a esta versão.'); setSigConsent(false); load(); } catch (e: any) { toast.error(e.message); } setBusy('');
+  };
+  const qr = useMemo(() => { if (!showQr || !link) return ''; const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(5); }, [showQr, link]);
+  const diff = useMemo(() => {
+    const orig = (doc?.versions?.[0]?.content || '').split('\n'); const cur = content.split('\n'); const so = new Set(orig), sc = new Set(cur);
+    return [...orig.filter(l => l.trim() && !sc.has(l)).map(l => ({ t: '-', l })), ...cur.filter(l => l.trim() && !so.has(l)).map(l => ({ t: '+', l }))];
+  }, [showDiff, content, doc?.versions]);
+  if (!doc) return <Loader2 className="h-6 w-6 animate-spin text-primary" />;
+  const pdfDoc = { ...doc, content, branding: { company: settings?.company_name, color: settings?.primary_color, ...(doc.branding || {}) } };
+
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-center gap-2">
+      <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft className="mr-1 h-4 w-4" />Voltar</Button>
+      <div className="min-w-0 flex-1"><p className="truncate font-bold text-foreground">{doc.title}</p><p className="text-xs text-muted-foreground">{doc.number} • {doc.doc_type === 'proposal' ? 'Proposta' : 'Contrato'} • {brl(doc.amount)}</p></div>
+      <Badge>{STATUS_LABEL[doc.status] || doc.status}</Badge>
+      <Button size="sm" variant="outline" onClick={() => downloadDocumentPdf(pdfDoc, doc.doc_type === 'contract' ? signers : [])}><Download className="mr-1 h-4 w-4" />{doc.status === 'signed' ? 'Baixar assinado' : 'PDF'}</Button>
+    </div>
+
+    {!!doc.ai_warnings?.length && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="mb-1 font-semibold text-foreground">Pontos para revisão humana</p><ul className="list-disc pl-5 text-muted-foreground">{doc.ai_warnings.slice(0, 12).map((w: string, i: number) => <li key={i}>{w}</li>)}</ul></div>}
+
+    <div className="grid gap-4 xl:grid-cols-2">
+      <section className="space-y-2 rounded-xl border border-border p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-foreground">Editor {locked && '(bloqueado: já existe assinatura)'}</p><span className="text-xs text-muted-foreground">{saved ? 'Salvo' : 'Salvando…'}</span></div>
+        <Textarea ref={ta} value={content} onChange={e => setContent(e.target.value)} disabled={locked} rows={22} className="font-mono text-xs" />
+        <div className="flex flex-wrap gap-1">{QUICK.map(q => <Button key={q} size="sm" variant="outline" className="h-7 text-xs" disabled={!!busy || locked} onClick={() => quick(q)}>{busy === q ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Sparkles className="mr-1 h-3 w-3" />}{q}</Button>)}</div>
+        <p className="text-xs text-muted-foreground">Selecione um trecho e clique na ação. Use "## Título" para seções e "- " para listas.</p>
+        <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={saveVersion} disabled={locked}><History className="mr-1 h-4 w-4" />Salvar versão</Button><Button size="sm" variant="ghost" onClick={() => setShowDiff(!showDiff)}>Comparar com original</Button></div>
+        {showDiff && <div className="max-h-60 overflow-auto rounded border border-border p-2 font-mono text-xs">{diff.length ? diff.map((d, i) => <p key={i} className={d.t === '+' ? 'text-primary' : 'text-destructive line-through'}>{d.t} {d.l}</p>) : 'Sem alterações.'}</div>}
+        <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Histórico de versões ({doc.versions?.length || 0})</summary>{(doc.versions || []).map((v: any, i: number) => <div key={i} className="flex items-center justify-between border-b border-border py-1"><span>{fmtDate(v.at)} — {v.by} — {v.note}</span>{!locked && <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setContent(v.content)}>Restaurar</Button>}</div>)}</details>
+      </section>
+      <section className="max-h-[720px] overflow-auto rounded-xl border border-border bg-card p-5"><p className="mb-2 text-xs uppercase text-muted-foreground">Visualização em tempo real</p><DocContent content={content} /></section>
+    </div>
+
+    <div className="grid gap-4 lg:grid-cols-2">
+      <section className="space-y-3 rounded-xl border border-border p-4">
+        <p className="font-semibold text-foreground">1. Aprovação e link</p>
+        {!doc.approved_at ? <Button onClick={() => update({ status: 'approved', approved_at: new Date().toISOString() } as any, 'approved')}><CheckCircle2 className="mr-1 h-4 w-4" />Aprovar documento (sai de rascunho)</Button>
+          : <p className="text-sm text-primary">Aprovado em {fmtDate(doc.approved_at)}</p>}
+        <div className="flex items-end gap-2"><div className="flex-1"><Label className="text-xs">Endereço personalizado</Label><Input value={slug} onChange={e => setSlug(e.target.value)} /></div><Button size="sm" variant="secondary" onClick={saveSlug}>Salvar</Button></div>
+        <p className="break-all text-xs text-muted-foreground">{link}</p>
+        <div className="grid grid-cols-2 gap-2"><div><Label className="text-xs">Expira em</Label><Input type="date" value={doc.expires_at?.slice(0, 10) || ''} onChange={e => update({ expires_at: e.target.value ? new Date(e.target.value + 'T23:59:59').toISOString() : null } as any)} /></div>
+          <div><Label className="text-xs">Limite de acessos</Label><Input type="number" min={0} value={doc.max_views ?? ''} onChange={e => update({ max_views: e.target.value ? Number(e.target.value) : null } as any)} /></div></div>
+        <label className="flex items-center gap-2 text-sm text-foreground"><Switch checked={doc.link_active} onCheckedChange={v => update({ link_active: v } as any, v ? undefined : 'link_disabled')} />Link ativo</label>
+        <p className="text-xs text-muted-foreground">O endereço é só um nome amigável: o acesso é protegido por um código secreto no link.</p>
+      </section>
+      <section className="space-y-3 rounded-xl border border-border p-4">
+        <p className="font-semibold text-foreground">2. Compartilhar</p>
+        <Textarea rows={4} value={msg} onChange={e => setMsg(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={async () => { if (await markSent('copy')) { await navigator.clipboard.writeText(link); toast.success('Link copiado.'); } }}><Copy className="mr-1 h-4 w-4" />Copiar link</Button>
+          <Button size="sm" onClick={async () => { const w = window.open('', '_blank'); if (await markSent('whatsapp')) { if (w) w.location.href = `https://wa.me/${(doc.client_phone || '').replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`; } else w?.close(); }}><MessageCircle className="mr-1 h-4 w-4" />WhatsApp</Button>
+          <Button size="sm" variant="outline" onClick={async () => { if (await markSent('email')) window.location.href = `mailto:${doc.client_email || ''}?subject=${encodeURIComponent(doc.title)}&body=${encodeURIComponent(msg)}`; }}><Mail className="mr-1 h-4 w-4" />E-mail</Button>
+          <Button size="sm" variant="outline" onClick={() => setShowQr(!showQr)}><QrCode className="mr-1 h-4 w-4" />QR Code</Button>
+          <Button size="sm" variant="ghost" onClick={() => window.open(link, '_blank')} disabled={!doc.approved_at}><ExternalLink className="mr-1 h-4 w-4" />Pré-visualizar</Button>
+        </div>
+        {qr && <img src={qr} alt="QR Code do link" className="h-40 w-40 rounded bg-background p-2" />}
+        {doc.doc_type === 'proposal' && <Button size="sm" variant="secondary" onClick={() => onMakeContract(doc.id)}><FileSignature className="mr-1 h-4 w-4" />Gerar contrato a partir desta proposta</Button>}
+      </section>
+    </div>
+
+    {doc.doc_type === 'contract' && <section className="space-y-3 rounded-xl border border-border p-4">
+      <p className="font-semibold text-foreground">3. Signatários e assinaturas</p>
+      <div className="grid gap-2 md:grid-cols-2">{signers.map(s => <div key={s.id} className="flex items-center gap-3 rounded-lg border border-border p-2">
+        {s.signature_image ? <img src={s.signature_image} alt="" className="h-10 w-24 rounded bg-background object-contain" /> : <div className="h-10 w-24 rounded bg-muted" />}
+        <div className="min-w-0 flex-1 text-sm"><p className="truncate font-medium text-foreground">{s.order_index}. {s.name} <span className="text-xs text-muted-foreground">({s.party_role})</span></p><p className="text-xs text-muted-foreground">{s.status === 'signed' ? `Assinou em ${fmtDate(s.signed_at)} • IP ${s.ip_address || '—'}` : 'Pendente'}</p></div>
+        {s.status !== 'signed' && <Button size="icon" variant="ghost" onClick={async () => { await supabase.from('ai_document_signers').delete().eq('id', s.id); load(); }}><Trash2 className="h-4 w-4" /></Button>}
+      </div>)}</div>
+      <div className="grid gap-2 sm:grid-cols-5"><Input placeholder="Nome" value={ns.name} onChange={e => setNs({ ...ns, name: e.target.value })} /><Input placeholder="CPF" value={ns.cpf} onChange={e => setNs({ ...ns, cpf: e.target.value })} /><Input placeholder="E-mail" value={ns.email} onChange={e => setNs({ ...ns, email: e.target.value })} />
+        <Select value={ns.party_role} onValueChange={v => setNs({ ...ns, party_role: v })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="contratante">Contratante</SelectItem><SelectItem value="testemunha">Testemunha</SelectItem><SelectItem value="interveniente">Interveniente</SelectItem></SelectContent></Select>
+        <div className="flex gap-2"><Input type="number" min={1} value={ns.order_index} onChange={e => setNs({ ...ns, order_index: Number(e.target.value) || 1 })} title="Ordem" /><Button size="icon" onClick={addSigner}><UserPlus className="h-4 w-4" /></Button></div></div>
+      {!signers.some(s => s.party_role === 'contratado' && s.status === 'signed') && <div className="space-y-2 rounded-lg bg-muted/40 p-3">
+        <p className="text-sm font-medium text-foreground">Assinar como contratado antes do envio</p>
+        {sigs.length ? <><Select value={sigId} onValueChange={setSigId}><SelectTrigger className="max-w-sm"><SelectValue placeholder="Escolha uma assinatura salva" /></SelectTrigger><SelectContent>{sigs.map(s => <SelectItem key={s.id} value={s.id}>{s.label} — {s.holder_name}</SelectItem>)}</SelectContent></Select>
+          <label className="flex items-start gap-2 text-xs text-foreground"><Checkbox checked={sigConsent} onCheckedChange={v => setSigConsent(!!v)} />Autorizo expressamente aplicar esta assinatura somente nesta versão do documento {doc.number}.</label>
+          <Button size="sm" disabled={!sigId || !sigConsent || busy === 'sign' || !doc.approved_at} onClick={adminSign}>{busy === 'sign' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Assinar minha parte</Button>{!doc.approved_at && <p className="text-xs text-muted-foreground">Aprove o documento primeiro.</p>}</>
+          : <p className="text-xs text-muted-foreground">Cadastre uma assinatura em "Minhas assinaturas".</p>}
+      </div>}
+    </section>}
+
+    <section className="rounded-xl border border-border p-4">
+      <p className="mb-3 font-semibold text-foreground">Linha do tempo</p>
+      <div className="mb-3 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">{[['Enviado', fmtDate(doc.sent_at)], ['1ª visualização', fmtDate(doc.first_viewed_at)], ['Última visualização', fmtDate(doc.last_viewed_at)], ['Aberturas / visualizações', `${doc.open_count} / ${doc.view_count}`]].map(([l, v]) => <div key={l} className="rounded bg-muted/40 p-2"><p className="text-muted-foreground">{l}</p><p className="font-semibold text-foreground">{v}</p></div>)}</div>
+      <ol className="space-y-2 border-l border-border pl-4">{events.filter(e => e.event_type !== 'ai_run').map(e => <li key={e.id} className="text-sm"><span className="font-medium text-foreground">{EVENT_LABEL[e.event_type] || e.event_type}</span><span className="ml-2 text-xs text-muted-foreground">{fmtDate(e.created_at)} {e.actor ? `• ${e.actor}` : ''} {e.metadata?.signer ? `• ${e.metadata.signer}` : ''} {e.metadata?.via ? `• via ${e.metadata.via}` : ''}</span></li>)}</ol>
+      <p className="mt-2 text-xs text-muted-foreground">"Link acessado" = a página abriu. "Visualizado" = o conteúdo ficou na tela por pelo menos 5 segundos.</p>
+    </section>
+  </div>;
+}
