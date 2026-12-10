@@ -29,8 +29,8 @@ export default function AiDocumentsHub() {
     <TabsContent value="overview" className="pt-4"><Overview docs={docs} onOpen={openDoc} /></TabsContent>
     <TabsContent value="proposal" className="pt-4"><ProposalCreator onCreated={openDoc} /></TabsContent>
     <TabsContent value="contract" className="pt-4"><ContractCreator presetProposal={fromProposal} onCreated={openDoc} /></TabsContent>
-    <TabsContent value="docs" className="pt-4"><DocumentsTable docs={docs} onOpen={openDoc} /></TabsContent>
-    <TabsContent value="signatures" className="pt-4"><DocumentsTable docs={docs.filter(d => d.doc_type === 'contract')} onOpen={openDoc} signedOnly /></TabsContent>
+    <TabsContent value="docs" className="pt-4"><DocumentsTable docs={docs} onOpen={openDoc} onChanged={load} /></TabsContent>
+    <TabsContent value="signatures" className="pt-4"><DocumentsTable docs={docs.filter(d => d.doc_type === 'contract')} onOpen={openDoc} signedOnly onChanged={load} /></TabsContent>
     <TabsContent value="mine" className="pt-4"><SignaturesManager /></TabsContent>
     <TabsContent value="settings" className="pt-4"><AiDocSettings /></TabsContent>
   </Tabs>;

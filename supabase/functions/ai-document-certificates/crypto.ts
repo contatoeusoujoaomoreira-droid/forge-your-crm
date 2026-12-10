@@ -3,6 +3,7 @@ import { Buffer } from 'node:buffer';
 import { SignPdf } from 'npm:@signpdf/signpdf@3.3.0';
 import { P12Signer } from 'npm:@signpdf/signer-p12@3.3.0';
 import { pdflibAddPlaceholder } from 'npm:@signpdf/placeholder-pdf-lib@3.3.0';
+import { plainAddPlaceholder } from 'npm:@signpdf/placeholder-plain@3.3.0';
 import { PDFDocument } from 'npm:pdf-lib@1.17.1';
 
 export class CertificateError extends Error {}
@@ -51,4 +52,16 @@ export async function signFinalPdf(pdfBytes: Uint8Array, credential: { pfx: stri
   pdflibAddPlaceholder({ pdfDoc: pdf, reason: 'Assinatura empresarial autorizada do contrato e suas evidências', contactInfo: '', name: holder, location: 'Brasil', signatureLength: 32768, subFilter: 'adbe.pkcs7.detached' });
   const bytes = await pdf.save({ useObjectStreams: false });
   return new SignPdf().sign(Buffer.from(bytes), new P12Signer(Buffer.from(credential.pfx, 'base64'), { passphrase: credential.password }));
+}
+
+/** Aplica várias assinaturas A1 em sequência: a primeira reescreve o PDF, as seguintes são incrementais e preservam as anteriores. */
+export async function signPdfChain(pdfBytes: Uint8Array, chain: { credential: { pfx: string; password: string }; holder: string; reason: string }[]) {
+  if (!chain.length) return Buffer.from(pdfBytes);
+  let out = await signFinalPdf(pdfBytes, chain[0].credential, chain[0].holder);
+  for (const item of chain.slice(1)) {
+    inspectPfx(item.credential.pfx, item.credential.password);
+    const withPlaceholder = plainAddPlaceholder({ pdfBuffer: Buffer.from(out), reason: item.reason, contactInfo: '', name: item.holder, location: 'Brasil', signatureLength: 32768, subFilter: 'adbe.pkcs7.detached' } as any);
+    out = await new SignPdf().sign(withPlaceholder, new P12Signer(Buffer.from(item.credential.pfx, 'base64'), { passphrase: item.credential.password }));
+  }
+  return out;
 }

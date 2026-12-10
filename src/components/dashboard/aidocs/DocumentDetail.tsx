@@ -10,7 +10,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, CheckCircle2, Copy, Download, ExternalLink, FileSignature, History, Loader2, Mail, MessageCircle, QrCode, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Copy, Download, ExternalLink, FileSignature, History, Loader2, Mail, MessageCircle, Moon, Pencil, QrCode, Sparkles, Sun, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { STATUS_LABEL, brl, fmtDate, publicPath, type AiDoc } from '@/lib/aiDocuments';
 import { downloadDocumentPdf } from '@/lib/aiDocumentPdf';
@@ -29,6 +29,7 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
   const [slug, setSlug] = useState(''); const [msg, setMsg] = useState(''); const [showQr, setShowQr] = useState(false); const [showDiff, setShowDiff] = useState(false);
   const [ns, setNs] = useState({ name: '', cpf: '', email: '', party_role: 'contratante', order_index: 1 });
   const [signMethod, setSignMethod] = useState('normal'); const [certificates, setCertificates] = useState<SavedCertificate[]>([]); const [certId, setCertId] = useState('');
+  const [info, setInfo] = useState({ title: '', client_name: '', client_company: '', client_email: '', client_phone: '', amount: '' });
   const ta = useRef<HTMLTextAreaElement>(null);
   const load = async () => {
     const [{ data: d }, { data: s }, { data: e }] = await Promise.all([
@@ -36,7 +37,7 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
       supabase.from('ai_document_signers').select('*').eq('document_id', id).order('order_index'),
       supabase.from('ai_document_events').select('*').eq('document_id', id).order('created_at'),
     ]);
-    setDoc(d as any); setContent(d?.content || ''); setSlug(d?.slug || ''); setSigners(s || []); setEvents(e || []); setSaved(true);
+    setDoc(d as any); setContent(d?.content || ''); if (d) setInfo({ title: d.title || '', client_name: d.client_name || '', client_company: d.client_company || '', client_email: d.client_email || '', client_phone: d.client_phone || '', amount: String(d.amount ?? '') }); setSlug(d?.slug || ''); setSigners(s || []); setEvents(e || []); setSaved(true);
   };
   useEffect(() => { load();
     supabase.from('ai_document_settings').select('*').maybeSingle().then(({ data }) => setSettings(data));
@@ -96,6 +97,18 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
     setBusy('sign'); try { if (signMethod === 'a1') await certificateCall('authorize', { document_id: doc.id, certificate_id: certId, consent: sigConsent }); else await aiCall('admin_sign', { document_id: doc.id, signature_id: sigId, consent: sigConsent }); toast.success(signMethod === 'a1' ? 'A1 autorizado para o PDF final, após todas as assinaturas.' : 'Sua assinatura foi aplicada a esta versão.'); setSigConsent(false); load(); } catch (e: any) { toast.error(e.message); } setBusy('');
   };
   const download = async () => { if (!doc) return; if (doc.status !== 'signed') return downloadDocumentPdf({ ...doc, content }, doc.doc_type === 'contract' ? signers : []); setBusy('download'); try { saveFinalPdf(await certificateCall('download', { document_id: doc.id })); } catch (e: any) { toast.error(e.message); } finally { setBusy(''); } };
+  const saveInfo = async () => {
+    if (info.title.trim().length < 2) return toast.error('Informe o título.');
+    await update({ title: info.title.trim(), client_name: info.client_name.trim() || null, client_company: info.client_company.trim() || null, client_email: info.client_email.trim() || null, client_phone: info.client_phone.trim() || null, amount: Number(info.amount.replace(',', '.')) || 0 } as any, 'edited', { dados: true });
+    toast.success('Dados atualizados.');
+  };
+  const removeDoc = async () => {
+    const msgDel = doc!.status === 'signed' ? `ATENÇÃO: ${doc!.number} já está assinado. Baixe o PDF assinado antes, pois a exclusão apaga o documento, as assinaturas e o PDF final. Excluir mesmo assim?` : `Excluir ${doc!.number}? Esta ação não pode ser desfeita.`;
+    if (!window.confirm(msgDel)) return;
+    const { error } = await supabase.from('ai_documents').delete().eq('id', doc!.id);
+    if (error) return toast.error('Não foi possível excluir.');
+    toast.success('Documento excluído.'); onBack();
+  };
   const qr = useMemo(() => { if (!showQr || !link) return ''; const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(5); }, [showQr, link]);
   const diff = useMemo(() => {
     const orig = (doc?.versions?.[0]?.content || '').split('\n'); const cur = content.split('\n'); const so = new Set(orig), sc = new Set(cur);
@@ -109,7 +122,22 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
       <div className="min-w-0 flex-1"><p className="truncate font-bold text-foreground">{doc.title}</p><p className="text-xs text-muted-foreground">{doc.number} • {doc.doc_type === 'proposal' ? 'Proposta' : 'Contrato'} • {brl(doc.amount)}</p></div>
       <Badge>{STATUS_LABEL[doc.status] || doc.status}</Badge>
       <Button size="sm" variant="outline" disabled={busy === 'download'} onClick={download}><Download className="mr-1 h-4 w-4" />{doc.status === 'signed' ? 'Baixar assinado' : 'PDF'}</Button>
+      <Button size="sm" variant="outline" className="text-destructive" onClick={removeDoc}><Trash2 className="mr-1 h-4 w-4" />Excluir</Button>
     </div>
+
+    <section className="space-y-3 rounded-xl border border-border p-4">
+      <p className="flex items-center gap-2 font-semibold text-foreground"><Pencil className="h-4 w-4" />Dados do documento</p>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="sm:col-span-2 lg:col-span-3"><Label className="text-xs">Título</Label><Input value={info.title} disabled={locked} onChange={e => setInfo({ ...info, title: e.target.value })} /></div>
+        <div><Label className="text-xs">Nome do cliente</Label><Input value={info.client_name} onChange={e => setInfo({ ...info, client_name: e.target.value })} /></div>
+        <div><Label className="text-xs">Empresa do cliente</Label><Input value={info.client_company} onChange={e => setInfo({ ...info, client_company: e.target.value })} /></div>
+        <div><Label className="text-xs">Valor (R$)</Label><Input inputMode="decimal" value={info.amount} disabled={locked} onChange={e => setInfo({ ...info, amount: e.target.value })} /></div>
+        <div><Label className="text-xs">E-mail</Label><Input value={info.client_email} onChange={e => setInfo({ ...info, client_email: e.target.value })} /></div>
+        <div><Label className="text-xs">WhatsApp</Label><Input value={info.client_phone} onChange={e => setInfo({ ...info, client_phone: e.target.value })} /></div>
+        <div><Label className="text-xs">Aparência do link do cliente</Label><Select value={(doc as any).public_theme || 'dark'} onValueChange={v => update({ public_theme: v } as any)}><SelectTrigger aria-label="Aparência do link do cliente"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="dark"><span className="flex items-center gap-2"><Moon className="h-4 w-4" />Fundo escuro</span></SelectItem><SelectItem value="light"><span className="flex items-center gap-2"><Sun className="h-4 w-4" />Fundo branco</span></SelectItem></SelectContent></Select></div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2"><Button size="sm" onClick={saveInfo}>Salvar dados</Button><p className="text-xs text-muted-foreground">{locked ? 'Já existe assinatura: título, valor e texto ficam travados para proteger o que foi assinado.' : 'O texto do contrato é editado no editor abaixo e salva sozinho.'} O cliente também pode trocar entre claro e escuro no link.</p></div>
+    </section>
 
     {!!doc.ai_warnings?.length && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="mb-1 font-semibold text-foreground">Pontos para revisão humana</p><ul className="list-disc pl-5 text-muted-foreground">{doc.ai_warnings.slice(0, 12).map((w: string, i: number) => <li key={i}>{w}</li>)}</ul></div>}
 
@@ -157,7 +185,7 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
       <p className="font-semibold text-foreground">3. Signatários e assinaturas</p>
       <div className="grid gap-2 md:grid-cols-2">{signers.map(s => <div key={s.id} className="flex items-center gap-3 rounded-lg border border-border p-2">
         {s.signature_image ? <img src={s.signature_image} alt="" className="h-10 w-24 rounded bg-background object-contain" /> : <div className="h-10 w-24 rounded bg-muted" />}
-        <div className="min-w-0 flex-1 text-sm"><p className="truncate font-medium text-foreground">{s.order_index}. {s.name} <span className="text-xs text-muted-foreground">({s.party_role})</span></p>{s.signature_kind === 'certificate_a1' && <Badge variant="secondary">Certificado A1 autorizado</Badge>}<p className="text-xs text-muted-foreground">{s.status === 'signed' ? `Assinou em ${fmtDate(s.signed_at)} • IP ${s.ip_address || '—'}` : 'Pendente'}</p></div>
+        <div className="min-w-0 flex-1 text-sm"><p className="truncate font-medium text-foreground">{s.order_index}. {s.name} <span className="text-xs text-muted-foreground">({s.party_role})</span></p>{s.signature_kind === 'certificate_a1' && <Badge variant="secondary">Certificado A1 autorizado</Badge>}{s.signature_kind === 'certificate_a1_client' && <Badge variant="secondary">Cliente assinou com A1</Badge>}<p className="text-xs text-muted-foreground">{s.status === 'signed' ? `Assinou em ${fmtDate(s.signed_at)} • IP ${s.ip_address || '—'}` : 'Pendente'}</p></div>
         {s.status !== 'signed' && <Button size="icon" variant="ghost" onClick={async () => { await supabase.from('ai_document_signers').delete().eq('id', s.id); load(); }}><Trash2 className="h-4 w-4" /></Button>}
       </div>)}</div>
       <div className="grid gap-2 sm:grid-cols-5"><Input placeholder="Nome" value={ns.name} onChange={e => setNs({ ...ns, name: e.target.value })} /><Input placeholder="CPF" value={ns.cpf} onChange={e => setNs({ ...ns, cpf: e.target.value })} /><Input placeholder="E-mail" value={ns.email} onChange={e => setNs({ ...ns, email: e.target.value })} />

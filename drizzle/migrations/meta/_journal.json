@@ -239,6 +239,13 @@
       "when": 1796923164048,
       "tag": "0033_allow_document_owned_delete_cascade",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796924794285,
+      "tag": "0034_ai_document_public_theme",
+      "breakpoints": true
     }
   ]
 }

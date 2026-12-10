@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, Download, FileSignature, Loader2, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, FileSignature, KeyRound, Loader2, Moon, Sun, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import DocContent from '@/components/dashboard/aidocs/DocContent';
 import SignaturePad from '@/components/dashboard/aidocs/SignaturePad';
@@ -19,13 +19,15 @@ export default function DocumentPublic() {
   const [doc, setDoc] = useState<any>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [sig, setSig] = useState<{ png: string | null; kind: 'drawn' | 'typed' }>({ png: null, kind: 'drawn' });
   const [name, setName] = useState(''); const [cpf, setCpf] = useState(''); const [consent, setConsent] = useState(false); const [note, setNote] = useState('');
+  const [method, setMethod] = useState<'normal' | 'a1'>('normal'); const [pfx, setPfx] = useState<{ name: string; b64: string } | null>(null); const [pfxPass, setPfxPass] = useState('');
+  const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
   const viewed = useRef(false); const contentRef = useRef<HTMLDivElement>(null);
   const call = async (action: string, extra: Record<string, unknown> = {}) => {
     const { data, error } = await supabase.functions.invoke('ai-documents', { body: { action, slug, token, ...extra } });
     if (error) { let m = 'Não foi possível concluir.'; try { m = (await (error as any).context.json()).error || m; } catch { /* sem corpo */ } throw new Error(m); }
     return data;
   };
-  useEffect(() => { document.title = 'Documento'; call('public_get').then(d => setDoc(d.document)).catch(e => setError(e.message)); /* eslint-disable-next-line */ }, [slug, token]);
+  useEffect(() => { document.title = 'Documento'; call('public_get').then(d => { setDoc(d.document); setTheme(t => t || (d.document.public_theme === 'light' ? 'light' : 'dark')); }).catch(e => setError(e.message)); /* eslint-disable-next-line */ }, [slug, token]);
   // Visualização efetiva: o conteúdo precisa ficar visível por 5 segundos (abrir o link não conta como leitura).
   useEffect(() => {
     if (!doc || !contentRef.current) return;
@@ -49,11 +51,20 @@ export default function DocumentPublic() {
     if (!sig.png) return toast.error('Faça sua assinatura.');
     setBusy(true); try { setDoc((await call('public_sign', { signer_id: mySigner.id, name, cpf, image: sig.png, kind: sig.kind, consent })).document); toast.success('Assinatura registrada!'); } catch (e: any) { toast.error(e.message); } setBusy(false);
   };
-  return <div className="min-h-screen bg-muted/30">
+  const pickPfx = (f?: File) => { if (!f) return; if (f.size > 1_000_000) return toast.error('Use um arquivo .pfx de até 1 MB.'); const r = new FileReader(); r.onload = () => setPfx({ name: f.name, b64: String(r.result).split(',')[1] || '' }); r.readAsDataURL(f); };
+  const othersPending = mySigner ? doc.signers.some((s: any) => s.id !== mySigner.id && s.status !== 'signed') : false;
+  const signA1 = async () => {
+    if (!pfx) return toast.error('Selecione o arquivo do certificado.');
+    setBusy(true);
+    try { const r = await certificateCall('public_sign_a1', { slug, token, signer_id: mySigner.id, pfx: pfx.b64, password: pfxPass, consent }); setPfxPass(''); setPfx(null); toast.success('Contrato assinado com seu certificado!'); saveFinalPdf(r); setDoc((await call('public_get')).document); }
+    catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
+  };
+  return <div className={`${theme === 'light' ? 'light' : 'dark'} min-h-screen bg-background`}><div className="min-h-screen bg-muted/30">
     <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
       {b.logo && <img src={b.logo} alt="" className="h-10 w-10 rounded object-contain" />}
       <div className="min-w-0 flex-1"><p className="truncate font-bold text-foreground">{b.company || 'Documento'}</p><p className="text-xs text-muted-foreground">{doc.number}</p></div>
       <Badge variant="secondary">{STATUS_LABEL[doc.status] || doc.status}</Badge>
+      <Button size="icon" variant="ghost" aria-label={theme === 'light' ? 'Usar fundo escuro' : 'Usar fundo claro'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}</Button>
     </div></header>
     <main className="mx-auto max-w-4xl space-y-4 px-4 py-6">
       <section className="rounded-xl border border-border bg-card p-5 sm:p-8">
@@ -70,7 +81,7 @@ export default function DocumentPublic() {
         <h2 className="mb-3 font-bold text-foreground">Assinaturas</h2>
         <div className="grid gap-3 sm:grid-cols-2">{doc.signers.map((s: any) => <div key={s.id} className="rounded-lg border border-border p-3">
           {s.signature_image ? <img src={s.signature_image} alt={`Assinatura de ${s.name}`} className="h-16 bg-background object-contain" /> : <div className="h-16" />}
-          <p className="mt-1 text-sm font-semibold text-foreground">{s.name}</p>{s.signature_kind === 'certificate_a1' && <Badge variant="secondary">Certificado digital A1 autorizado</Badge>}
+          <p className="mt-1 text-sm font-semibold text-foreground">{s.name}</p>{s.signature_kind === 'certificate_a1' && <Badge variant="secondary">Certificado digital A1 autorizado</Badge>}{s.signature_kind === 'certificate_a1_client' && <Badge variant="secondary">Assinado com certificado digital A1</Badge>}
           <p className="text-xs text-muted-foreground">{s.party_role} • {s.status === 'signed' ? `assinado em ${fmtDate(s.signed_at)}` : 'pendente'}</p>
         </div>)}</div>
       </section>}
@@ -83,16 +94,31 @@ export default function DocumentPublic() {
 
       {doc.doc_type === 'contract' && mySigner && <section className="space-y-3 rounded-xl border border-primary/40 bg-card p-5">
         <h2 className="flex items-center gap-2 font-bold text-foreground"><FileSignature className="h-5 w-5 text-primary" />Assinar como {mySigner.name}</h2>
-        <div className="grid gap-2 sm:grid-cols-2"><Input value={name} onChange={e => setName(e.target.value)} placeholder="Nome completo" /><Input value={cpf} onChange={e => setCpf(e.target.value)} placeholder="CPF" inputMode="numeric" /></div>
-        <SignaturePad defaultName={name} onChange={(png, kind) => setSig({ png, kind })} />
-        <label className="flex items-start gap-2 text-sm text-foreground"><Checkbox checked={consent} onCheckedChange={v => setConsent(!!v)} className="mt-0.5" />Li o documento completo e autorizo a aplicação da minha assinatura eletrônica nesta versão.</label>
-        <Button disabled={busy || !consent} onClick={sign}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileSignature className="mr-1 h-4 w-4" />}Assinar documento</Button>
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Forma de assinatura">
+          <Button type="button" size="sm" variant={method === 'normal' ? 'default' : 'outline'} onClick={() => setMethod('normal')}><FileSignature className="mr-1 h-4 w-4" />Assinar na tela</Button>
+          <Button type="button" size="sm" variant={method === 'a1' ? 'default' : 'outline'} onClick={() => setMethod('a1')}><KeyRound className="mr-1 h-4 w-4" />Certificado digital A1</Button>
+        </div>
+        {method === 'normal' ? <>
+          <div className="grid gap-2 sm:grid-cols-2"><Input value={name} onChange={e => setName(e.target.value)} placeholder="Nome completo" /><Input value={cpf} onChange={e => setCpf(e.target.value)} placeholder="CPF" inputMode="numeric" /></div>
+          <SignaturePad defaultName={name} onChange={(png, kind) => setSig({ png, kind })} />
+          <label className="flex items-start gap-2 text-sm text-foreground"><Checkbox checked={consent} onCheckedChange={v => setConsent(!!v)} className="mt-0.5" />Li o documento completo e autorizo a aplicação da minha assinatura eletrônica nesta versão.</label>
+          <Button disabled={busy || !consent} onClick={sign}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <FileSignature className="mr-1 h-4 w-4" />}Assinar documento</Button>
+        </> : othersPending ? <p className="rounded-lg bg-muted p-3 text-sm text-muted-foreground">A assinatura com certificado fecha o contrato, por isso fica disponível quando as outras partes já tiverem assinado. Você pode assinar na tela agora ou voltar depois.</p> : <>
+          <div className="space-y-2">
+            <label className="block text-sm text-foreground">Arquivo do certificado (.pfx ou .p12)<Input type="file" accept=".pfx,.p12,application/x-pkcs12" className="mt-1" onChange={e => pickPfx(e.target.files?.[0])} /></label>
+            {pfx && <p className="text-xs text-muted-foreground">Selecionado: {pfx.name}</p>}
+            <Input type="password" autoComplete="off" value={pfxPass} onChange={e => setPfxPass(e.target.value)} placeholder="Senha do certificado" />
+          </div>
+          <label className="flex items-start gap-2 text-sm text-foreground"><Checkbox checked={consent} onCheckedChange={v => setConsent(!!v)} className="mt-0.5" />Li o documento completo e autorizo assinar esta versão com meu certificado digital A1.</label>
+          <Button disabled={busy || !consent || !pfx} onClick={signA1}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1 h-4 w-4" />}Assinar com certificado</Button>
+          <p className="text-xs text-muted-foreground">Seu certificado e sua senha são usados só para assinar este contrato e não ficam guardados.</p>
+        </>}
       </section>}
 
       <div className="flex flex-wrap gap-2">
         <Button variant={allSigned ? 'default' : 'outline'} disabled={busy} onClick={download}><Download className="mr-1 h-4 w-4" />{allSigned ? 'Baixar contrato assinado (PDF)' : 'Baixar PDF'}</Button>
       </div>
-      <p className="text-center text-xs text-muted-foreground">{doc.signers.some((s: any) => s.signature_kind === 'certificate_a1') ? 'PDF final com assinatura digital A1 da empresa e evidências das demais partes. Sem validação automática da cadeia ICP-Brasil, revogação ou carimbo do tempo.' : 'Assinatura eletrônica com registro de data, hora, IP e versão do conteúdo. Não substitui certificado digital ICP-Brasil.'}</p>
+      <p className="text-center text-xs text-muted-foreground">{doc.signers.some((s: any) => s.signature_kind?.startsWith('certificate_a1')) ? 'PDF final com assinatura digital A1 e evidências das demais partes. Sem validação automática da cadeia ICP-Brasil, revogação ou carimbo do tempo.' : 'Assinatura eletrônica com registro de data, hora, IP e versão do conteúdo. Não substitui certificado digital ICP-Brasil.'}</p>
     </main>
-  </div>;
+  </div></div>;
 }

@@ -79,7 +79,7 @@ const event = (doc: any, type: string, req: Request, metadata: Record<string, un
 const publicView = (doc: any, signers: any[]) => ({
   id: doc.id, doc_type: doc.doc_type, number: doc.number, title: doc.title, status: doc.status, content: doc.content,
   client_name: doc.client_name, client_company: doc.client_company, amount: doc.amount, expires_at: doc.expires_at,
-  branding: doc.branding, created_at: doc.created_at, signed_at: doc.signed_at, content_hash: doc.content_hash,
+  branding: doc.branding, public_theme: doc.public_theme || 'dark', created_at: doc.created_at, signed_at: doc.signed_at, content_hash: doc.content_hash,
   signers: signers.map(s => ({ id: s.id, party_role: s.party_role, name: s.name, cpf: s.cpf ? s.cpf.replace(/^(\d{3}).*(\d{2})$/, '$1.***.***-$2') : null, order_index: s.order_index, status: s.status, signed_at: s.signed_at, signature_image: s.signature_image, signature_kind: s.signature_kind, ip_address: s.ip_address, content_hash: s.content_hash })),
 });
 

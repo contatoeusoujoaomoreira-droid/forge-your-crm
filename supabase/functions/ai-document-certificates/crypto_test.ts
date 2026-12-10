@@ -52,3 +52,22 @@ Deno.test('A1 embeds a verifiable CMS signature covering the final PDF', async (
   const attrsMd = forge.md.sha256.create(); attrsMd.update(attrsDer);
   assert(p7.certificates[0].publicKey.verify(attrsMd.digest().getBytes(), info.signature), 'CMS RSA signature invalid');
 });
+Deno.test('A1 chain keeps company signature valid after client signature', async () => {
+  const { signPdfChain } = await import('./crypto.ts');
+  const client = fixture();
+  const doc = new jsPDF(); doc.text('Contrato com duas assinaturas A1', 10, 20);
+  const signed = await signPdfChain(new Uint8Array(doc.output('arraybuffer')), [{ credential: valid, holder: 'Empresa', reason: 'a' }, { credential: client, holder: 'Cliente', reason: 'b' }]);
+  const text = signed.toString('binary');
+  const all = [...text.matchAll(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g)];
+  assert(all.length === 2, `expected 2 signatures, got ${all.length}`);
+  for (const m of all) {
+    const [a, b, c, d] = m.slice(1).map(Number);
+    const hex = text.slice(a + b + 1, c - 1);
+    const p7 = forge.pkcs7.messageFromAsn1(forge.asn1.fromDer(Buffer.from(hex, 'hex').toString('binary'), { strict: false, parseAllBytes: false }));
+    const md = forge.md.sha256.create(); md.update(Buffer.concat([signed.subarray(a, a + b), signed.subarray(c, c + d)]).toString('binary'));
+    const attr = p7.rawCapture.authenticatedAttributes.find((v: any) => forge.asn1.derToOid(v.value[0].value) === forge.pki.oids.messageDigest);
+    assert(attr.value[1].value[0].value === md.digest().getBytes(), 'signature digest mismatch');
+  }
+  const [, , c, d] = all[1].slice(1).map(Number);
+  assert(c + d === signed.length, 'last signature must cover whole file');
+});

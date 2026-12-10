@@ -955,6 +955,7 @@ export type Database = {
           open_count: number
           owner_id: string
           previous_slugs: string[]
+          public_theme: string
           sent_at: string | null
           service_type: string | null
           signed_at: string | null
@@ -996,6 +997,7 @@ export type Database = {
           open_count?: number
           owner_id: string
           previous_slugs?: string[]
+          public_theme?: string
           sent_at?: string | null
           service_type?: string | null
           signed_at?: string | null
@@ -1036,6 +1038,7 @@ export type Database = {
           open_count?: number
           owner_id?: string
           previous_slugs?: string[]
+          public_theme?: string
           sent_at?: string | null
           service_type?: string | null
           signed_at?: string | null

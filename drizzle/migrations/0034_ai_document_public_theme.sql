@@ -1,0 +1,1 @@
+ALTER TABLE public.ai_documents ADD COLUMN IF NOT EXISTS public_theme text NOT NULL DEFAULT 'dark' CHECK (public_theme IN ('dark','light'));

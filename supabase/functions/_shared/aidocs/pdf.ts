@@ -33,7 +33,7 @@ export function renderDocumentPdf(Pdf: any, doc: Doc, signers: Signer[] = []) {
       need(44);
       pdf.setDrawColor(200); pdf.roundedRect(M, y, maxW, 40, 2, 2);
       if (s.signature_image) { try { pdf.addImage(s.signature_image, 'PNG', M + 4, y + 3, 60, 22); } catch { /* imagem inválida */ } }
-      if (s.signature_kind === 'certificate_a1') { pdf.setFontSize(9); pdf.text('Certificado digital A1', M + 4, y + 16); }
+      if (s.signature_kind?.startsWith('certificate_a1')) { pdf.setFontSize(9); pdf.text('Certificado digital A1', M + 4, y + 16); }
       pdf.line(M + 4, y + 27, M + 70, y + 27);
       pdf.setFontSize(9); pdf.setFont('helvetica', 'bold'); pdf.text(`${s.name} — ${s.party_role.toUpperCase()}`, M + 4, y + 32);
       pdf.setFont('helvetica', 'normal');
@@ -42,7 +42,7 @@ export function renderDocumentPdf(Pdf: any, doc: Doc, signers: Signer[] = []) {
       y += 46;
     }
     need(30); pdf.setFontSize(8); pdf.setTextColor(90);
-    const note = pdf.splitTextToSize(`Relatório de evidências: cada assinatura acima foi registrada eletronicamente com data, hora, IP informado pela conexão e o código (hash SHA-256) da versão exata do conteúdo assinado${doc.content_hash ? ` (${doc.content_hash})` : ''}. ${signers.some(s => s.signature_kind === "certificate_a1") ? "A parte contratada autorizou o certificado A1. A assinatura criptográfica está incorporada ao PDF final; não há carimbo do tempo nem verificação automática de revogação/cadeia ICP-Brasil. As assinaturas desenhadas ou digitadas são eletrônicas simples." : "Assinatura eletrônica simples; não se trata de certificado digital ICP-Brasil."}`, maxW);
+    const note = pdf.splitTextToSize(`Relatório de evidências: cada assinatura acima foi registrada eletronicamente com data, hora, IP informado pela conexão e o código (hash SHA-256) da versão exata do conteúdo assinado${doc.content_hash ? ` (${doc.content_hash})` : ''}. ${signers.some(s => s.signature_kind?.startsWith("certificate_a1")) ? `${signers.some(s => s.signature_kind === "certificate_a1") ? "A parte contratada autorizou o certificado A1. " : ""}${signers.some(s => s.signature_kind === "certificate_a1_client") ? "O contratante assinou com o próprio certificado A1. " : ""} A assinatura criptográfica está incorporada ao PDF final; não há carimbo do tempo nem verificação automática de revogação/cadeia ICP-Brasil. As assinaturas desenhadas ou digitadas são eletrônicas simples.` : "Assinatura eletrônica simples; não se trata de certificado digital ICP-Brasil."}`, maxW);
     pdf.text(note, M, y);
   }
   return pdf;
