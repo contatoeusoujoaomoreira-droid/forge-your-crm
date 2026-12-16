@@ -49,3 +49,5 @@
 - A1 credentials are AES-GCM encrypted with an environment-only key and tenant-bound context in service-only tables; each contract needs explicit authorization, and final PDFs are server-rendered once and returned byte-for-byte to both parties to preserve the embedded digital signature.
 
 - Customer A1 signatures are applied in-request as the last signature and incrementally after the company seal; the customer's PFX and password are never stored, so the final PDF is built before any evidence is written.
+
+- Reopening a contract for editing goes through the owner-scoped reopen function, which clears only the company signature and returns it to draft; client signatures and final PDFs stay immutable, so signed evidence is never rewritten.

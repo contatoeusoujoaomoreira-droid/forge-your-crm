@@ -10,21 +10,21 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, CheckCircle2, Copy, Download, ExternalLink, FileSignature, History, Loader2, Mail, MessageCircle, Moon, Pencil, QrCode, Sparkles, Sun, Trash2, UserPlus } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, CheckCircle2, Copy, Download, ExternalLink, FileSignature, History, Loader2, Mail, MessageCircle, Moon, Pencil, QrCode, Save, Sparkles, Sun, Trash2, Unlock, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
-import { STATUS_LABEL, brl, fmtDate, publicPath, type AiDoc } from '@/lib/aiDocuments';
+import { canReopenForEdit, STATUS_LABEL, brl, fmtDate, publicPath, type AiDoc } from '@/lib/aiDocuments';
 import { downloadDocumentPdf } from '@/lib/aiDocumentPdf';
 import DocContent from './DocContent';
 import { certificateCall, saveFinalPdf, type SavedCertificate } from '@/lib/aiDocumentCertificates';
 import { aiCall, logEvent, uniqueSlug } from './api';
 
-const EVENT_LABEL: Record<string, string> = { created: 'Documento criado', edited: 'Documento revisado', approved: 'Aprovado pelo Super Admin', sent: 'Documento enviado', link_opened: 'Link acessado', document_viewed: 'Documento visualizado', proposal_accepted: 'Proposta aprovada', proposal_refused: 'Proposta recusada', signature_completed: 'Assinatura concluída', all_signed: 'Todas as assinaturas concluídas', slug_changed: 'Link alterado', ai_run: 'Ajuste com IA', link_disabled: 'Link desativado' };
+const EVENT_LABEL: Record<string, string> = { created: 'Documento criado', edited: 'Documento revisado', approved: 'Aprovado pelo Super Admin', sent: 'Documento enviado', link_opened: 'Link acessado', document_viewed: 'Documento visualizado', proposal_accepted: 'Proposta aprovada', proposal_refused: 'Proposta recusada', signature_completed: 'Assinatura concluída', all_signed: 'Todas as assinaturas concluídas', slug_changed: 'Link alterado', reopened: 'Reaberto para edição (assinatura da empresa retirada)', ai_run: 'Ajuste com IA', link_disabled: 'Link desativado' };
 const QUICK = ['Melhorar redação', 'Tornar mais formal', 'Detalhar cláusula', 'Simplificar linguagem', 'Identificar riscos', 'Verificar inconsistências', 'Identificar informações faltantes'];
 
 export default function DocumentDetail({ id, onBack, onMakeContract }: { id: string; onBack: () => void; onMakeContract: (proposalId: string) => void }) {
   const { user } = useAuth();
   const [doc, setDoc] = useState<AiDoc | null>(null); const [signers, setSigners] = useState<any[]>([]); const [events, setEvents] = useState<any[]>([]);
-  const [content, setContent] = useState(''); const [busy, setBusy] = useState(''); const [saved, setSaved] = useState(true);
+  const [content, setContent] = useState(''); const [busy, setBusy] = useState(''); const [saved, setSaved] = useState(true); const [saving, setSaving] = useState(false); const [saveError, setSaveError] = useState(false); const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [settings, setSettings] = useState<any>(null); const [sigs, setSigs] = useState<any[]>([]); const [sigId, setSigId] = useState(''); const [sigConsent, setSigConsent] = useState(false);
   const [slug, setSlug] = useState(''); const [msg, setMsg] = useState(''); const [showQr, setShowQr] = useState(false); const [showDiff, setShowDiff] = useState(false);
   const [ns, setNs] = useState({ name: '', cpf: '', email: '', party_role: 'contratante', order_index: 1 });
@@ -48,14 +48,40 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
   const link = doc ? `${window.location.origin}${publicPath(doc)}` : '';
   useEffect(() => { if (doc) setMsg((settings?.whatsapp_message || 'Olá, [nome]. Preparei seu documento. Você pode visualizar todos os detalhes pelo link abaixo:\n\n[link]').replace('[nome]', doc.client_name || doc.client_company || '').replace('[link]', link)); }, [doc?.id, settings, link]);
   const locked = signers.some(s => s.status === 'signed');
+  const canReopen = !!doc && canReopenForEdit(doc.status, signers);
+  const kindLabel = doc?.doc_type === 'proposal' ? 'Proposta' : 'Contrato';
+  const contentRef = useRef(''); contentRef.current = content; const docRef = useRef<AiDoc | null>(null); docRef.current = doc;
+  // Grava o texto no banco; usado pelo salvamento automático e pelo botão "Salvar".
+  const saveContent = async (manual = false) => {
+    const cur = docRef.current; if (!cur || locked) return;
+    const text = contentRef.current;
+    if (text === cur.content) { if (manual) { setSavedAt(new Date()); toast.success(`${kindLabel} já está salvo.`); } return; }
+    setSaving(true); setSaveError(false);
+    const wasApproved = !!cur.approved_at;
+    const patch: any = { content: text, ...(wasApproved ? { approved_at: null, status: 'draft' } : {}) };
+    const { error } = await supabase.from('ai_documents').update(patch).eq('id', cur.id);
+    setSaving(false);
+    if (error) { setSaveError(true); toast.error('Não foi possível salvar o texto. Confira a internet e clique em Salvar de novo.'); return; }
+    setDoc(prev => prev ? { ...prev, ...patch } : prev); setSavedAt(new Date()); setSaved(contentRef.current === text);
+    if (manual) toast.success(`${kindLabel} salvo com sucesso.`);
+    if (wasApproved) toast.info('O texto mudou, então o documento voltou para rascunho. Aprove de novo para liberar o link.');
+  };
   // Salvamento automático do texto (2s após parar de digitar).
   useEffect(() => {
     if (!doc || content === doc.content || locked) return; setSaved(false);
-    const t = setTimeout(async () => {
-      const patch: any = { content, ...(doc.approved_at ? { approved_at: null, status: 'draft' } : {}) };
-      await supabase.from('ai_documents').update(patch).eq('id', doc.id); setDoc({ ...doc, ...patch }); setSaved(true);
-    }, 2000); return () => clearTimeout(t);
+    const t = setTimeout(() => saveContent(), 2000); return () => clearTimeout(t);
   }, [content]); // eslint-disable-line
+  // Avisa antes de fechar a aba com texto ainda não gravado.
+  useEffect(() => {
+    if (saved) return; const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn);
+  }, [saved]);
+  const reopen = async () => {
+    if (!window.confirm('Reabrir para edição? Sua assinatura neste contrato será retirada e o link do cliente fica bloqueado até você aprovar e assinar de novo.')) return;
+    setBusy('reopen'); const { error } = await (supabase as any).rpc('reopen_ai_document_for_edit', { p_document_id: doc!.id }); setBusy('');
+    if (error) return toast.error(error.message || 'Não foi possível reabrir.');
+    toast.success('Contrato reaberto. Edite o texto, depois aprove e assine de novo.'); load();
+  };
   const update = async (patch: Partial<AiDoc>, ev?: string, meta: Record<string, unknown> = {}) => {
     const { error } = await supabase.from('ai_documents').update(patch as any).eq('id', doc!.id);
     if (error) return toast.error('Não foi possível salvar.');
@@ -141,13 +167,18 @@ export default function DocumentDetail({ id, onBack, onMakeContract }: { id: str
 
     {!!doc.ai_warnings?.length && <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm"><p className="mb-1 font-semibold text-foreground">Pontos para revisão humana</p><ul className="list-disc pl-5 text-muted-foreground">{doc.ai_warnings.slice(0, 12).map((w: string, i: number) => <li key={i}>{w}</li>)}</ul></div>}
 
+    {locked && <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/40 p-3 text-sm">
+      <p className="min-w-0 flex-1 text-foreground">{canReopen ? 'Você já assinou este contrato, por isso o texto está travado. Como o cliente ainda não assinou, você pode reabrir para editar: sua assinatura é retirada e, depois de editar, é só aprovar e assinar de novo.' : 'O cliente já assinou este contrato. Para proteger o que foi assinado, o texto não pode mais ser alterado.'}</p>
+      {canReopen && <Button size="sm" onClick={reopen} disabled={busy === 'reopen'}>{busy === 'reopen' ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Unlock className="mr-1 h-4 w-4" />}Reabrir para edição</Button>}
+    </div>}
+
     <div className="grid gap-4 xl:grid-cols-2">
       <section className="space-y-2 rounded-xl border border-border p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-foreground">Editor {locked && '(bloqueado: já existe assinatura)'}</p><span className="text-xs text-muted-foreground">{saved ? 'Salvo' : 'Salvando…'}</span></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-foreground">Editor {locked && '(bloqueado: já existe assinatura)'}</p><span className="flex items-center gap-1 text-xs text-muted-foreground" aria-live="polite">{locked ? 'Texto travado' : saveError ? <span className="flex items-center gap-1 text-destructive"><AlertCircle className="h-3.5 w-3.5" />Não salvo</span> : saving ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />Salvando…</> : !saved ? 'Alterações ainda não salvas' : <span className="flex items-center gap-1 text-primary"><Check className="h-3.5 w-3.5" />Salvo{savedAt ? ` às ${savedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>}</span></div>
         <Textarea ref={ta} value={content} onChange={e => setContent(e.target.value)} disabled={locked} rows={22} className="font-mono text-xs" />
         <div className="flex flex-wrap gap-1">{QUICK.map(q => <Button key={q} size="sm" variant="outline" className="h-7 text-xs" disabled={!!busy || locked} onClick={() => quick(q)}>{busy === q ? <Loader2 className="mr-1 h-3 w-3 animate-spin" /> : <Sparkles className="mr-1 h-3 w-3" />}{q}</Button>)}</div>
         <p className="text-xs text-muted-foreground">Selecione um trecho e clique na ação. Use "## Título" para seções e "- " para listas.</p>
-        <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" onClick={saveVersion} disabled={locked}><History className="mr-1 h-4 w-4" />Salvar versão</Button><Button size="sm" variant="ghost" onClick={() => setShowDiff(!showDiff)}>Comparar com original</Button></div>
+        <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => saveContent(true)} disabled={locked || saving}>{saving ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Save className="mr-1 h-4 w-4" />}Salvar {kindLabel.toLowerCase()}</Button><Button size="sm" variant="secondary" onClick={saveVersion} disabled={locked}><History className="mr-1 h-4 w-4" />Salvar versão</Button><Button size="sm" variant="ghost" onClick={() => setShowDiff(!showDiff)}>Comparar com original</Button></div>
         {showDiff && <div className="max-h-60 overflow-auto rounded border border-border p-2 font-mono text-xs">{diff.length ? diff.map((d, i) => <p key={i} className={d.t === '+' ? 'text-primary' : 'text-destructive line-through'}>{d.t} {d.l}</p>) : 'Sem alterações.'}</div>}
         <details className="text-xs text-muted-foreground"><summary className="cursor-pointer">Histórico de versões ({doc.versions?.length || 0})</summary>{(doc.versions || []).map((v: any, i: number) => <div key={i} className="flex items-center justify-between border-b border-border py-1"><span>{fmtDate(v.at)} — {v.by} — {v.note}</span>{!locked && <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => setContent(v.content)}>Restaurar</Button>}</div>)}</details>
       </section>

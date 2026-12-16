@@ -246,6 +246,13 @@
       "when": 1796924794285,
       "tag": "0034_ai_document_public_theme",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797432947452,
+      "tag": "0035_reopen_ai_document_for_edit",
+      "breakpoints": true
     }
   ]
 }

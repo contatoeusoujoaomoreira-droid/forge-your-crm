@@ -5825,6 +5825,10 @@ export type Database = {
         Args: { _conv: string; _worker: string }
         Returns: undefined
       }
+      reopen_ai_document_for_edit: {
+        Args: { p_document_id: string }
+        Returns: undefined
+      }
       resume_expired_handoffs: {
         Args: Record<PropertyKey, never>
         Returns: number

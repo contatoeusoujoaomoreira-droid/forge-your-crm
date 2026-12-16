@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { documentKpis, slugify, periodRange, isExpired, type AiDoc } from '@/lib/aiDocuments';
+import { canReopenForEdit, documentKpis, slugify, periodRange, isExpired, type AiDoc } from '@/lib/aiDocuments';
 
 const base = (o: Partial<AiDoc>): AiDoc => ({ id: Math.random().toString(), doc_type: 'proposal', number: 'X', title: '', status: 'draft', slug: 's', access_token: 't', link_active: true, expires_at: null, max_views: null, client_name: null, client_company: null, client_email: null, client_phone: null, amount: 0, service_type: null, content: '', created_at: '2026-01-01', sent_at: null, first_viewed_at: null, last_viewed_at: null, view_count: 0, open_count: 0, approved_at: null, decided_at: null, signed_at: null, source_proposal_id: null, ai_warnings: [], versions: [], branding: {}, previous_slugs: [], content_hash: null, form_data: {}, ...o });
 
@@ -24,4 +24,12 @@ describe('links e períodos', () => {
   it('slug sem acentos', () => expect(slugify('Proposta Empresa São João!')).toBe('proposta-empresa-sao-joao'));
   it('últimos 7 dias incluem hoje', () => { const [a, b] = periodRange('7d', new Date('2026-03-10T12:00:00')); expect(a!.getDate()).toBe(4); expect(b!.getDate()).toBe(11); });
   it('documento assinado não expira', () => expect(isExpired({ status: 'signed', expires_at: '2020-01-01' })).toBe(false));
+});
+
+describe('reabrir contrato para edição', () => {
+  const empresa = { status: 'signed', party_role: 'contratado' }; const cliente = (status: string) => ({ status, party_role: 'contratante' });
+  it('permite quando só a empresa assinou', () => expect(canReopenForEdit('partially_signed', [empresa, cliente('pending')])).toBe(true));
+  it('bloqueia quando o cliente já assinou', () => expect(canReopenForEdit('partially_signed', [empresa, cliente('signed')])).toBe(false));
+  it('bloqueia contrato concluído', () => expect(canReopenForEdit('signed', [empresa])).toBe(false));
+  it('não oferece reabertura sem assinatura da empresa', () => expect(canReopenForEdit('approved', [cliente('pending')])).toBe(false));
 });

@@ -121,3 +121,7 @@ ASSINATURAS.` },
   { id: 'builtin-saas', name: 'Licença de software / SaaS', category: 'saas', body: `CONTRATO DE LICENÇA DE USO DE SOFTWARE (SaaS)
 1. PARTES. 2. OBJETO E PLANO CONTRATADO. 3. IMPLANTAÇÃO E SUPORTE (SLA). 4. MENSALIDADE, REAJUSTE E INADIMPLÊNCIA. 5. LIMITES DE USO. 6. DADOS, LGPD E SEGURANÇA. 7. PROPRIEDADE INTELECTUAL. 8. VIGÊNCIA, CANCELAMENTO E FIDELIDADE. 9. LIMITAÇÃO DE RESPONSABILIDADE. 10. FORO. ASSINATURAS.` },
 ];
+
+/** O texto só pode ser reaberto enquanto apenas a própria empresa (contratado) assinou. */
+export const canReopenForEdit = (status: string, signers: { status: string; party_role: string }[]) =>
+  status !== 'signed' && signers.some(s => s.status === 'signed' && s.party_role === 'contratado') && !signers.some(s => s.status === 'signed' && s.party_role !== 'contratado');
