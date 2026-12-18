@@ -13,18 +13,19 @@ import { BUILTIN_TEMPLATES } from '@/lib/aiDocuments';
 import { aiCall, createDoc, fileToBase64 } from './api';
 import { useLocalDraft } from '@/hooks/useLocalDraft';
 import DraftBanner from './DraftBanner';
+import { ContractGuided, ContractPaste } from './ContractManual';
 
 const LABELS: Record<string, string> = { contratante: 'Contratante', cnpj: 'CNPJ/CPF do contratante', responsavel: 'Responsável', cpf: 'CPF do responsável', email: 'E-mail', telefone: 'Telefone', endereco: 'Endereço', contratado: 'Contratado', contratado_cnpj: 'CNPJ do contratado', servico: 'Serviço/produto', escopo: 'Escopo', entregaveis: 'Entregáveis', valor_total: 'Valor total (R$)', pagamento: 'Pagamento', prazos: 'Prazos', obrigacoes: 'Obrigações', clausulas: 'Cláusulas comerciais' };
 
 export default function ContractCreator({ onCreated, presetProposal }: { onCreated: (id: string) => void; presetProposal?: string | null }) {
   const { user } = useAuth();
-  const [mode, setMode] = useState<'proposal' | 'file'>(presetProposal ? 'proposal' : 'proposal');
+  const [mode, setMode] = useState<'proposal' | 'file' | 'paste' | 'guided'>(presetProposal ? 'proposal' : 'paste');
   const [proposals, setProposals] = useState<any[]>([]); const [templates, setTemplates] = useState<any[]>(BUILTIN_TEMPLATES);
   const [proposalId, setProposalId] = useState(presetProposal || ''); const [templateId, setTemplateId] = useState('auto');
   const [source, setSource] = useState(''); const [data, setData] = useState<Record<string, any> | null>(null); const [busy, setBusy] = useState('');
   const draftValue = { mode, proposalId, templateId, source, data };
   const draft = useLocalDraft(user ? `aidoc-contract-draft:${user.id}` : null, draftValue, !!data);
-  const restore = () => { const d = draft.pending!.data; setMode(d.mode); setProposalId(d.proposalId || ''); setTemplateId(d.templateId || 'auto'); setSource(d.source || ''); setData(d.data); draft.dismiss(); toast.success('Rascunho recuperado.'); };
+  const restore = () => { const d = draft.pending!.data; setMode(d.mode === 'file' ? 'file' : 'proposal'); setProposalId(d.proposalId || ''); setTemplateId(d.templateId || 'auto'); setSource(d.source || ''); setData(d.data); draft.dismiss(); toast.success('Rascunho recuperado.'); };
   useEffect(() => {
     supabase.from('ai_documents').select('id,number,title,content,client_company,client_name,amount').eq('doc_type', 'proposal').order('created_at', { ascending: false }).limit(200).then(({ data }) => setProposals(data || []));
     supabase.from('ai_contract_templates').select('*').eq('is_active', true).then(({ data }) => setTemplates([...(data || []), ...BUILTIN_TEMPLATES]));
@@ -71,15 +72,15 @@ export default function ContractCreator({ onCreated, presetProposal }: { onCreat
   return <div className="space-y-4">
     {draft.pending && <DraftBanner label={draft.pending.data.data?.contratante || draft.pending.data.data?.responsavel || ''} at={draft.pending.at} onRestore={restore} onDiscard={draft.clear} />}
     {data && <p className="text-xs text-muted-foreground">Rascunho salvo automaticamente neste navegador.</p>}
-    <div className="flex flex-wrap gap-2"><Button variant={mode === 'proposal' ? 'default' : 'outline'} size="sm" onClick={() => setMode('proposal')}>A partir de proposta do sistema</Button><Button variant={mode === 'file' ? 'default' : 'outline'} size="sm" onClick={() => setMode('file')}>Importar documento externo</Button></div>
-    {mode === 'proposal' ? <div className="flex flex-wrap items-end gap-2"><div className="min-w-64 flex-1"><Label className="text-xs">Proposta</Label>
+    <div className="flex flex-wrap gap-2"><Button variant={mode === 'paste' ? 'default' : 'outline'} size="sm" onClick={() => setMode('paste')}>Colar contrato pronto</Button><Button variant={mode === 'guided' ? 'default' : 'outline'} size="sm" onClick={() => setMode('guided')}>Preencher formulário guiado</Button><Button variant={mode === 'proposal' ? 'default' : 'outline'} size="sm" onClick={() => setMode('proposal')}>A partir de proposta (IA)</Button><Button variant={mode === 'file' ? 'default' : 'outline'} size="sm" onClick={() => setMode('file')}>Importar arquivo (IA)</Button></div>
+    {mode === 'paste' ? <ContractPaste onCreated={onCreated} /> : mode === 'guided' ? <ContractGuided onCreated={onCreated} /> : mode === 'proposal' ? <div className="flex flex-wrap items-end gap-2"><div className="min-w-64 flex-1"><Label className="text-xs">Proposta</Label>
       <Select value={proposalId} onValueChange={setProposalId}><SelectTrigger><SelectValue placeholder="Escolha a proposta" /></SelectTrigger><SelectContent>{proposals.map(p => <SelectItem key={p.id} value={p.id}>{p.number} — {p.client_company || p.client_name || p.title}</SelectItem>)}</SelectContent></Select></div>
       <Button variant="secondary" disabled={!proposals.some(p => p.id === proposalId) || !!busy} onClick={() => readText(proposals.find(p => p.id === proposalId)?.content)}>{busy === 'read' && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}Ler proposta</Button></div>
     : <label onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readText(undefined, f); }} className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-border p-8 text-center text-sm text-muted-foreground hover:border-primary">
       {busy === 'read' ? <Loader2 className="h-8 w-8 animate-spin text-primary" /> : <FileUp className="h-8 w-8 text-primary" />}Arraste ou clique para enviar PDF (inclusive digitalizado), DOCX ou TXT
       <input type="file" accept=".pdf,.docx,.txt" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) readText(undefined, f); e.target.value = ''; }} /></label>}
 
-    {data && <div className="space-y-3 rounded-xl border border-border p-4">
+    {data && (mode === 'proposal' || mode === 'file') && <div className="space-y-3 rounded-xl border border-border p-4">
       <p className="font-semibold text-foreground">Confira os dados extraídos</p>
       <div className="grid gap-2 sm:grid-cols-2">{Object.keys(LABELS).map(k => <div key={k} className={['escopo', 'obrigacoes', 'clausulas', 'entregaveis'].includes(k) ? 'sm:col-span-2' : ''}><Label className="text-xs">{LABELS[k]}</Label>
         {['escopo', 'obrigacoes', 'clausulas', 'entregaveis'].includes(k) ? <Textarea rows={2} value={data[k] ?? ''} onChange={e => setData({ ...data, [k]: e.target.value })} /> : <Input value={data[k] ?? ''} onChange={e => setData({ ...data, [k]: k === 'valor_total' ? Number(e.target.value.replace(',', '.')) || 0 : e.target.value })} className={!data[k] ? 'border-destructive/50' : ''} />}</div>)}</div>
