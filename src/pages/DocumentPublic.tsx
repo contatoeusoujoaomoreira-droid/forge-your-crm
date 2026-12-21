@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle2, Download, FileSignature, KeyRound, Loader2, Moon, Sun, XCircle } from 'lucide-react';
+import { CheckCircle2, Download, Eye, EyeOff, FileSignature, KeyRound, Loader2, Moon, Sun, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import DocContent from '@/components/dashboard/aidocs/DocContent';
 import SignaturePad from '@/components/dashboard/aidocs/SignaturePad';
@@ -19,7 +19,7 @@ export default function DocumentPublic() {
   const [doc, setDoc] = useState<any>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [sig, setSig] = useState<{ png: string | null; kind: 'drawn' | 'typed' }>({ png: null, kind: 'drawn' });
   const [name, setName] = useState(''); const [cpf, setCpf] = useState(''); const [consent, setConsent] = useState(false); const [note, setNote] = useState('');
-  const [method, setMethod] = useState<'normal' | 'a1'>('normal'); const [pfx, setPfx] = useState<{ name: string; b64: string } | null>(null); const [pfxPass, setPfxPass] = useState(''); const [needPass, setNeedPass] = useState(false); const [passError, setPassError] = useState('');
+  const [method, setMethod] = useState<'normal' | 'a1'>('normal'); const [pfx, setPfx] = useState<{ name: string; b64: string } | null>(null); const [pfxPass, setPfxPass] = useState(''); const [needPass, setNeedPass] = useState(false); const [passError, setPassError] = useState(''); const [showPass, setShowPass] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
   const viewed = useRef(false); const contentRef = useRef<HTMLDivElement>(null);
   const call = async (action: string, extra: Record<string, unknown> = {}) => {
@@ -51,7 +51,7 @@ export default function DocumentPublic() {
     if (!sig.png) return toast.error('Faça sua assinatura.');
     setBusy(true); try { setDoc((await call('public_sign', { signer_id: mySigner.id, name, cpf, image: sig.png, kind: sig.kind, consent })).document); toast.success('Assinatura registrada!'); } catch (e: any) { toast.error(e.message); } setBusy(false);
   };
-  const pickPfx = (f?: File) => { if (!f) return; if (f.size > 1_000_000) return toast.error('Use um arquivo .pfx de até 1 MB.'); const r = new FileReader(); r.onload = () => { setPfx({ name: f.name, b64: String(r.result).split(',')[1] || '' }); setPfxPass(''); setNeedPass(false); setPassError(''); }; r.readAsDataURL(f); };
+  const pickPfx = (f?: File) => { if (!f) return; if (f.size > 1_000_000) return toast.error('Use um arquivo .pfx de até 1 MB.'); const r = new FileReader(); r.onload = () => { setPfx({ name: f.name, b64: String(r.result).split(',')[1] || '' }); setPfxPass(''); setNeedPass(false); setPassError(''); setShowPass(false); }; r.readAsDataURL(f); };
   const othersPending = mySigner ? doc.signers.some((s: any) => s.id !== mySigner.id && s.status !== 'signed') : false;
   const signA1 = async () => {
     if (!pfx) return toast.error('Selecione o arquivo do certificado.');
@@ -62,11 +62,12 @@ export default function DocumentPublic() {
       // A senha só é pedida quando o servidor informa que o arquivo é protegido ou que a senha digitada não abriu o arquivo.
       const msg = String(e.message || '');
       if (/possui senha/i.test(msg)) { setNeedPass(true); setPassError(''); }
-      else if (/senha do certificado incorreta/i.test(msg)) { setNeedPass(true); setPfxPass(''); setPassError('Senha incorreta ou arquivo inválido. Confira e digite novamente.'); }
+      else if (/senha do certificado incorreta/i.test(msg)) { setNeedPass(true); setShowPass(true); setPassError('Senha incorreta. Confira o que foi digitado (maiúsculas, minúsculas e números) e tente de novo.'); }
+      else if (/não foi possível abrir este certificado/i.test(msg)) { setNeedPass(true); setShowPass(true); setPassError(msg); }
       else toast.error(msg);
     } finally { setBusy(false); }
   };
-  return <div className={`${theme === 'light' ? 'light' : 'dark'} min-h-screen bg-background`}><div className="min-h-screen bg-muted/30">
+  return <div className={`${theme === 'light' ? 'light' : 'dark'} min-h-screen bg-background text-foreground`} style={{ colorScheme: theme === 'light' ? 'light' : 'dark' }}><div className="min-h-screen bg-muted/30">
     <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
       {b.logo && <img src={b.logo} alt="" className="h-10 w-10 rounded object-contain" />}
       <div className="min-w-0 flex-1"><p className="truncate font-bold text-foreground">{b.company || 'Documento'}</p><p className="text-xs text-muted-foreground">{doc.number}</p></div>
@@ -116,7 +117,7 @@ export default function DocumentPublic() {
             {pfx && <p className="text-xs text-muted-foreground">Selecionado: {pfx.name}</p>}
             {needPass && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
               <label htmlFor="pfx-pass" className="block text-sm font-medium text-foreground">Este certificado possui senha. Digite a senha do seu certificado para concluir a assinatura:</label>
-              <Input id="pfx-pass" type="password" autoComplete="off" autoFocus className="mt-2" value={pfxPass} onChange={e => { setPfxPass(e.target.value); setPassError(''); }} onKeyDown={e => { if (e.key === 'Enter' && consent && !busy) signA1(); }} placeholder="Senha do certificado" />
+              <div className="relative mt-2"><Input id="pfx-pass" type={showPass ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} autoFocus className="pr-11 text-foreground" value={pfxPass} onChange={e => { setPfxPass(e.target.value); setPassError(''); }} onKeyDown={e => { if (e.key === 'Enter' && consent && !busy) signA1(); }} placeholder="Senha do certificado" /><button type="button" onClick={() => setShowPass(v => !v)} aria-label={showPass ? 'Ocultar senha' : 'Mostrar senha'} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground">{showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button></div>
               {passError && <p role="alert" className="mt-2 text-sm text-destructive">{passError}</p>}
             </div>}
           </div>

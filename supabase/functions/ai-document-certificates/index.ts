@@ -88,7 +88,9 @@ Deno.serve(async req => {
       if (me.status === 'signed') return json({ error: 'Esta assinatura já foi registrada.' }, 409);
       const others = (signers || []).filter(s => s.id !== me.id && s.status !== 'signed');
       if (others.length) return json({ error: `A assinatura com certificado fecha o contrato, então precisa ser a última. Aguarde: ${others.map(s => s.name).join(', ')}.` }, 409);
-      const info = inspectPfx(p.data.pfx, p.data.password);
+      // Senha colada com espaço sobrando nas pontas é o erro mais comum: tenta como digitada e, se falhar, sem os espaços.
+      let pfxPassword = p.data.password; let info: ReturnType<typeof inspectPfx>;
+      try { info = inspectPfx(p.data.pfx, pfxPassword); } catch (e) { if (pfxPassword.trim() === pfxPassword) throw e; pfxPassword = pfxPassword.trim(); info = inspectPfx(p.data.pfx, pfxPassword); }
       const hash = await hashText(doc.content);
       const now = new Date().toISOString();
       const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null;
@@ -97,7 +99,7 @@ Deno.serve(async req => {
       const finalSigners = (signers || []).map(s => s.id === me.id ? { ...s, ...patch } : s);
       // Gera e assina o PDF antes de gravar: se o certificado falhar, nada é registrado.
       assertFinalSignatures('signed', finalSigners, hash);
-      const result = await buildFinal({ ...doc, status: 'signed', signed_at: now, content_hash: hash }, finalSigners, hash, [{ credential: { pfx: p.data.pfx, password: p.data.password }, holder: info.holder_name, reason: 'Assinatura do contratante com certificado digital A1' }]);
+      const result = await buildFinal({ ...doc, status: 'signed', signed_at: now, content_hash: hash }, finalSigners, hash, [{ credential: { pfx: p.data.pfx, password: pfxPassword }, holder: info.holder_name, reason: 'Assinatura do contratante com certificado digital A1' }]);
       const { error: e1 } = await db.from('ai_document_signers').update(patch).eq('id', me.id).neq('status', 'signed'); check(e1);
       const { error: e2 } = await db.from('ai_documents').update({ status: 'signed', signed_at: now, content_hash: hash }).eq('id', doc.id); check(e2);
       const saved = await storeFinal(doc, result);

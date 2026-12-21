@@ -24,13 +24,17 @@ export function inspectPfx(base64: string, password = '', now = new Date()) {
   let p12: any;
   try {
     p12 = forge.pkcs12.pkcs12FromAsn1(asn1, false, pass);
-  } catch {
+  } catch (e) {
     if (!pass) {
       try { p12 = forge.pkcs12.pkcs12FromAsn1(asn1, false); } catch {
         throw new CertificateError('Este certificado possui senha. Digite a senha do certificado para assinar.');
       }
     } else {
-      throw new CertificateError('Senha do certificado incorreta ou arquivo inválido. Confira e tente novamente.');
+      // O motivo real (nunca a senha) fica no log para diferenciar senha errada de formato não suportado.
+      const reason = String((e as Error)?.message || e);
+      console.error('pfx open failed:', reason);
+      if (/invalid password|mac could not be verified/i.test(reason)) throw new CertificateError('Senha do certificado incorreta ou arquivo inválido. Confira e tente novamente.');
+      throw new CertificateError('Não foi possível abrir este certificado com a senha informada. Confira a senha; se estiver correta, o arquivo está em um formato não compatível: exporte-o novamente ou use "Assinar na tela".');
     }
   }
   try {
@@ -46,6 +50,7 @@ export function inspectPfx(base64: string, password = '', now = new Date()) {
     return { holder_name: String(cert.subject.getField('CN')?.value || 'Titular do certificado'), issuer: String(cert.issuer.getField('CN')?.value || 'Emissor não identificado'), valid_from: cert.validity.notBefore.toISOString(), valid_until: cert.validity.notAfter.toISOString() };
   } catch (e) {
     if (e instanceof CertificateError) throw e;
+    console.error('pfx read failed:', String((e as Error)?.message || e));
     throw new CertificateError(pass ? 'Senha do certificado incorreta ou arquivo inválido. Confira e tente novamente.' : 'Este certificado possui senha. Digite a senha do certificado para assinar.');
   }
 }

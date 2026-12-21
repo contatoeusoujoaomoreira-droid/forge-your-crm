@@ -80,3 +80,8 @@ Deno.test('A1 accepts passwordless PFX and guides when password is missing', asy
   try { inspectPfx(valid.pfx, ''); } catch (e: any) { msg = e.message; }
   assert(msg.includes('possui senha'), `expected password guidance, got: ${msg}`);
 });
+Deno.test('A1 wrong password is reported as wrong password, not as a format problem', () => {
+  let msg = '';
+  try { inspectPfx(valid.pfx, 'incorreta'); } catch (e: any) { msg = e.message; }
+  assert(/Senha do certificado incorreta/.test(msg), `expected wrong-password message, got: ${msg}`);
+});
