@@ -19,7 +19,7 @@ export default function DocumentPublic() {
   const [doc, setDoc] = useState<any>(null); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
   const [sig, setSig] = useState<{ png: string | null; kind: 'drawn' | 'typed' }>({ png: null, kind: 'drawn' });
   const [name, setName] = useState(''); const [cpf, setCpf] = useState(''); const [consent, setConsent] = useState(false); const [note, setNote] = useState('');
-  const [method, setMethod] = useState<'normal' | 'a1'>('normal'); const [pfx, setPfx] = useState<{ name: string; b64: string } | null>(null); const [pfxPass, setPfxPass] = useState('');
+  const [method, setMethod] = useState<'normal' | 'a1'>('normal'); const [pfx, setPfx] = useState<{ name: string; b64: string } | null>(null); const [pfxPass, setPfxPass] = useState(''); const [needPass, setNeedPass] = useState(false); const [passError, setPassError] = useState('');
   const [theme, setTheme] = useState<'dark' | 'light' | null>(null);
   const viewed = useRef(false); const contentRef = useRef<HTMLDivElement>(null);
   const call = async (action: string, extra: Record<string, unknown> = {}) => {
@@ -51,13 +51,20 @@ export default function DocumentPublic() {
     if (!sig.png) return toast.error('Faça sua assinatura.');
     setBusy(true); try { setDoc((await call('public_sign', { signer_id: mySigner.id, name, cpf, image: sig.png, kind: sig.kind, consent })).document); toast.success('Assinatura registrada!'); } catch (e: any) { toast.error(e.message); } setBusy(false);
   };
-  const pickPfx = (f?: File) => { if (!f) return; if (f.size > 1_000_000) return toast.error('Use um arquivo .pfx de até 1 MB.'); const r = new FileReader(); r.onload = () => setPfx({ name: f.name, b64: String(r.result).split(',')[1] || '' }); r.readAsDataURL(f); };
+  const pickPfx = (f?: File) => { if (!f) return; if (f.size > 1_000_000) return toast.error('Use um arquivo .pfx de até 1 MB.'); const r = new FileReader(); r.onload = () => { setPfx({ name: f.name, b64: String(r.result).split(',')[1] || '' }); setPfxPass(''); setNeedPass(false); setPassError(''); }; r.readAsDataURL(f); };
   const othersPending = mySigner ? doc.signers.some((s: any) => s.id !== mySigner.id && s.status !== 'signed') : false;
   const signA1 = async () => {
     if (!pfx) return toast.error('Selecione o arquivo do certificado.');
-    setBusy(true);
-    try { const r = await certificateCall('public_sign_a1', { slug, token, signer_id: mySigner.id, pfx: pfx.b64, password: pfxPass, consent }); setPfxPass(''); setPfx(null); toast.success('Contrato assinado com seu certificado!'); saveFinalPdf(r); setDoc((await call('public_get')).document); }
-    catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
+    if (needPass && !pfxPass) return setPassError('Digite a senha do seu certificado para concluir a assinatura.');
+    setBusy(true); setPassError('');
+    try { const r = await certificateCall('public_sign_a1', { slug, token, signer_id: mySigner.id, pfx: pfx.b64, password: pfxPass, consent }); setPfxPass(''); setPfx(null); setNeedPass(false); toast.success('Contrato assinado com seu certificado!'); saveFinalPdf(r); setDoc((await call('public_get')).document); }
+    catch (e: any) {
+      // A senha só é pedida quando o servidor informa que o arquivo é protegido ou que a senha digitada não abriu o arquivo.
+      const msg = String(e.message || '');
+      if (/possui senha/i.test(msg)) { setNeedPass(true); setPassError(''); }
+      else if (/senha do certificado incorreta/i.test(msg)) { setNeedPass(true); setPfxPass(''); setPassError('Senha incorreta ou arquivo inválido. Confira e digite novamente.'); }
+      else toast.error(msg);
+    } finally { setBusy(false); }
   };
   return <div className={`${theme === 'light' ? 'light' : 'dark'} min-h-screen bg-background`}><div className="min-h-screen bg-muted/30">
     <header className="border-b border-border bg-card"><div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-4">
@@ -107,11 +114,15 @@ export default function DocumentPublic() {
           <div className="space-y-2">
             <label className="block text-sm text-foreground">Arquivo do certificado (.pfx ou .p12)<Input type="file" accept=".pfx,.p12,application/x-pkcs12" className="mt-1" onChange={e => pickPfx(e.target.files?.[0])} /></label>
             {pfx && <p className="text-xs text-muted-foreground">Selecionado: {pfx.name}</p>}
-            <Input type="password" autoComplete="off" value={pfxPass} onChange={e => setPfxPass(e.target.value)} placeholder="Senha do certificado (opcional se o arquivo não tiver senha)" />
+            {needPass && <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+              <label htmlFor="pfx-pass" className="block text-sm font-medium text-foreground">Este certificado possui senha. Digite a senha do seu certificado para concluir a assinatura:</label>
+              <Input id="pfx-pass" type="password" autoComplete="off" autoFocus className="mt-2" value={pfxPass} onChange={e => { setPfxPass(e.target.value); setPassError(''); }} onKeyDown={e => { if (e.key === 'Enter' && consent && !busy) signA1(); }} placeholder="Senha do certificado" />
+              {passError && <p role="alert" className="mt-2 text-sm text-destructive">{passError}</p>}
+            </div>}
           </div>
           <label className="flex items-start gap-2 text-sm text-foreground"><Checkbox checked={consent} onCheckedChange={v => setConsent(!!v)} className="mt-0.5" />Li o documento completo e autorizo assinar esta versão com meu certificado digital A1.</label>
-          <Button disabled={busy || !consent || !pfx} onClick={signA1}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1 h-4 w-4" />}Assinar com certificado</Button>
-          <p className="text-xs text-muted-foreground">Se o seu arquivo não tiver senha, deixe o campo em branco. O arquivo não fica guardado.</p>
+          <Button disabled={busy || !consent || !pfx} onClick={signA1}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1 h-4 w-4" />}{needPass ? 'Confirmar assinatura' : 'Assinar com certificado'}</Button>
+          <p className="text-xs text-muted-foreground">Se o certificado tiver senha, ela será pedida na hora de assinar. O arquivo e a senha não ficam guardados.</p>
         </>}
       </section>}
 
