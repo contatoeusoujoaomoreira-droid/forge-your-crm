@@ -3,15 +3,14 @@ import { Buffer } from 'node:buffer';
 import { jsPDF } from 'npm:jspdf@4.2.1';
 import { inspectPfx, encryptCredential, decryptCredential, signFinalPdf } from './crypto.ts';
 function assert(value: unknown, message: string) { if (!value) throw new Error(message); }
-function fixture(expired = false) {
+function fixture(expired = false, password: string | null = 'somente-teste') {
   const keys = forge.pki.rsa.generateKeyPair(2048);
   const cert = forge.pki.createCertificate(); cert.publicKey = keys.publicKey; cert.serialNumber = '01';
   cert.validity.notBefore = new Date('2025-01-01'); cert.validity.notAfter = new Date(expired ? '2025-02-01' : '2099-01-01');
   cert.setSubject([{ name: 'commonName', value: 'TESTE TECNICO - NAO ICP BRASIL' }]); cert.setIssuer(cert.subject.attributes);
   cert.setExtensions([{ name: 'keyUsage', digitalSignature: true, nonRepudiation: true }]); cert.sign(keys.privateKey, forge.md.sha256.create());
-  const password = 'somente-teste';
   const asn = forge.pkcs12.toPkcs12Asn1(keys.privateKey, [cert], password, { algorithm: '3des' });
-  return { pfx: Buffer.from(forge.asn1.toDer(asn).getBytes(), 'binary').toString('base64'), password };
+  return { pfx: Buffer.from(forge.asn1.toDer(asn).getBytes(), 'binary').toString('base64'), password: password || '' };
 }
 const valid = fixture();
 Deno.test('A1 accepts PFX with matching private key and rejects wrong password', () => {
@@ -70,4 +69,14 @@ Deno.test('A1 chain keeps company signature valid after client signature', async
   }
   const [, , c, d] = all[1].slice(1).map(Number);
   assert(c + d === signed.length, 'last signature must cover whole file');
+});
+Deno.test('A1 accepts passwordless PFX and guides when password is missing', async () => {
+  const emptyPass = fixture(false, '');
+  assert(inspectPfx(emptyPass.pfx, '').holder_name === 'TESTE TECNICO - NAO ICP BRASIL', 'empty-password pfx failed');
+  const doc = new jsPDF(); doc.text('Contrato sem senha no PFX', 10, 20);
+  const signed = await signFinalPdf(new Uint8Array(doc.output('arraybuffer')), emptyPass, 'Cliente sem senha');
+  assert(signed.toString('binary').includes('/ByteRange'), 'ByteRange missing for passwordless PFX');
+  let msg = '';
+  try { inspectPfx(valid.pfx, ''); } catch (e: any) { msg = e.message; }
+  assert(msg.includes('possui senha'), `expected password guidance, got: ${msg}`);
 });

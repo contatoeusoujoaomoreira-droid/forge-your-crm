@@ -107,11 +107,11 @@ export default function DocumentPublic() {
           <div className="space-y-2">
             <label className="block text-sm text-foreground">Arquivo do certificado (.pfx ou .p12)<Input type="file" accept=".pfx,.p12,application/x-pkcs12" className="mt-1" onChange={e => pickPfx(e.target.files?.[0])} /></label>
             {pfx && <p className="text-xs text-muted-foreground">Selecionado: {pfx.name}</p>}
-            <Input type="password" autoComplete="off" value={pfxPass} onChange={e => setPfxPass(e.target.value)} placeholder="Senha do certificado" />
+            <Input type="password" autoComplete="off" value={pfxPass} onChange={e => setPfxPass(e.target.value)} placeholder="Senha do certificado (opcional se o arquivo não tiver senha)" />
           </div>
           <label className="flex items-start gap-2 text-sm text-foreground"><Checkbox checked={consent} onCheckedChange={v => setConsent(!!v)} className="mt-0.5" />Li o documento completo e autorizo assinar esta versão com meu certificado digital A1.</label>
           <Button disabled={busy || !consent || !pfx} onClick={signA1}>{busy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <KeyRound className="mr-1 h-4 w-4" />}Assinar com certificado</Button>
-          <p className="text-xs text-muted-foreground">Seu certificado e sua senha são usados só para assinar este contrato e não ficam guardados.</p>
+          <p className="text-xs text-muted-foreground">Se o seu arquivo não tiver senha, deixe o campo em branco. O arquivo não fica guardado.</p>
         </>}
       </section>}
 

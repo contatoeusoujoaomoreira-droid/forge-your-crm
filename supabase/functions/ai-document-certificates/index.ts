@@ -75,8 +75,8 @@ Deno.serve(async req => {
     }
     if (raw.action === 'public_sign_a1') {
       // O certificado do cliente é usado só nesta requisição e nunca é gravado.
-      const p = slugToken.extend({ signer_id: z.string().uuid(), pfx: z.string().min(1).max(1_400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/), password: z.string().max(256), consent: z.literal(true) }).safeParse(raw);
-      if (!p.success) return json({ error: 'Envie o arquivo .pfx, informe a senha e marque a autorização.' }, 400);
+      const p = slugToken.extend({ signer_id: z.string().uuid(), pfx: z.string().min(1).max(1_400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/), password: z.string().max(256).optional().default(''), consent: z.literal(true) }).safeParse(raw);
+      if (!p.success) return json({ error: 'Envie o arquivo .pfx e marque a autorização.' }, 400);
       const r = await publicDoc(p.data.slug, p.data.token);
       if (!r.doc) return json({ error: r.error }, r.status);
       const doc = r.doc;
@@ -112,8 +112,8 @@ Deno.serve(async req => {
       check(error); return json({ certificates: data || [] });
     }
     if (raw.action === 'save') {
-      const p = z.object({ label: z.string().trim().min(2).max(120), pfx: z.string().min(1).max(1_400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/), password: z.string().max(256), consent: z.literal(true) }).safeParse(raw);
-      if (!p.success) return json({ error: 'Envie o .pfx, informe a senha e autorize o armazenamento protegido.' }, 400);
+      const p = z.object({ label: z.string().trim().min(2).max(120), pfx: z.string().min(1).max(1_400_000).regex(/^[A-Za-z0-9+/]+={0,2}$/), password: z.string().max(256).optional().default(''), consent: z.literal(true) }).safeParse(raw);
+      if (!p.success) return json({ error: 'Envie o .pfx e autorize o armazenamento protegido.' }, 400);
       const info = inspectPfx(p.data.pfx, p.data.password);
       const id = crypto.randomUUID();
       const encrypted_payload = await encryptCredential({ pfx: p.data.pfx, password: p.data.password }, secret(), `${user.id}:${id}`);
